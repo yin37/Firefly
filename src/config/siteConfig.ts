@@ -40,7 +40,7 @@ const pages = resolvePageToggles({
 
 export const siteConfig: SiteConfig = {
 	// 站点标题
-	title: "yin 的博客",
+	title: "小音的博客",
 
 	// 站点副标题
 	subtitle: "记录与分享",
@@ -50,7 +50,7 @@ export const siteConfig: SiteConfig = {
 
 	// 站点描述
 	description:
-		"yin37 的个人博客——记录学习笔记、生活感悟与灵感分享的角落。",
+		"小音的个人博客——记录学习笔记、生活感悟与灵感分享的角落。",
 
 	// 站点关键词
 	keywords: [
@@ -114,7 +114,7 @@ export const siteConfig: SiteConfig = {
 			alt: "🍀",
 		},
 		// 导航栏标题
-		title: "yin37 的博客",
+		title: "小音的博客",
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: false,
 		// 导航菜单对齐方式，left：左对齐，center：居中
@@ -186,9 +186,9 @@ export const siteConfig: SiteConfig = {
 			// 标签数量，设为 0 则不限制
 			tagCount: 3,
 			// 是否显示字数
-			showWords: false,
+			showWords: true,
 			// 是否显示阅读时间
-			showReadingTime: false,
+			showReadingTime: true,
 		},
 		// 底部 PostStats 统计信息显示控制
 		// 如果tagsPosition设置为"bottom"，则stats将不显示
