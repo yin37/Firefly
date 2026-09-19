@@ -700,6 +700,71 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 		}
 	}
 
+	// ---- 私密笔记：列表（仅管理员） ----
+	if (path === "/api/admin/notes" && method === "GET") {
+		const user = await getSessionUser(env, request);
+		if (!user || !user.isAdmin) return json({ error: "仅管理员" }, 403);
+		try {
+			const { results } = await env.DB.prepare(
+				`SELECT id, title, content, updated_at FROM private_notes ORDER BY updated_at DESC`
+			).all();
+			return json({ notes: results || [] });
+		} catch {
+			return json({ error: "读取笔记失败" }, 500);
+		}
+	}
+
+	// ---- 私密笔记：新建（仅管理员） ----
+	if (path === "/api/admin/notes" && method === "POST") {
+		const user = await getSessionUser(env, request);
+		if (!user || !user.isAdmin) return json({ error: "仅管理员" }, 403);
+		const body: any = await request.json().catch(() => ({}));
+		const title = String(body.title || "").trim().slice(0, 200);
+		const content = String(body.content || "").slice(0, 50000);
+		if (!title) return json({ error: "标题不能为空" }, 400);
+		try {
+			const r: any = await env.DB.prepare(
+				`INSERT INTO private_notes (title, content) VALUES (?1, ?2)`
+			).bind(title, content).run();
+			return json({ ok: true, id: r.meta?.last_row_id });
+		} catch {
+			return json({ error: "保存失败" }, 500);
+		}
+	}
+
+	// ---- 私密笔记：更新（仅管理员） ----
+	if (path === "/api/admin/notes" && method === "PUT") {
+		const user = await getSessionUser(env, request);
+		if (!user || !user.isAdmin) return json({ error: "仅管理员" }, 403);
+		const body: any = await request.json().catch(() => ({}));
+		const id = Number(body.id);
+		const title = String(body.title || "").trim().slice(0, 200);
+		const content = String(body.content || "").slice(0, 50000);
+		if (!id || !title) return json({ error: "参数不完整" }, 400);
+		try {
+			await env.DB.prepare(
+				`UPDATE private_notes SET title = ?1, content = ?2, updated_at = datetime('now') WHERE id = ?3`
+			).bind(title, content, id).run();
+			return json({ ok: true });
+		} catch {
+			return json({ error: "更新失败" }, 500);
+		}
+	}
+
+	// ---- 私密笔记：删除（仅管理员） ----
+	if (path === "/api/admin/notes" && method === "DELETE") {
+		const user = await getSessionUser(env, request);
+		if (!user || !user.isAdmin) return json({ error: "仅管理员" }, 403);
+		const id = Number(new URL(request.url).searchParams.get("id"));
+		if (!id) return json({ error: "缺少 id" }, 400);
+		try {
+			await env.DB.prepare(`DELETE FROM private_notes WHERE id = ?1`).bind(id).run();
+			return json({ ok: true });
+		} catch {
+			return json({ error: "删除失败" }, 500);
+		}
+	}
+
 	// ---- 公告：读取（公开） ----
 	if (path === "/api/announce" && method === "GET") {
 		try {

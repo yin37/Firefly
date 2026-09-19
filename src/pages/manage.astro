@@ -68,6 +68,23 @@ import MainGridLayout from "@layouts/MainGridLayout.astro";
 				<div class="text-sm font-bold mb-2">🔥 热度 Top 10</div>
 				<ol id="dash-top" class="flex flex-col gap-1.5 text-sm"></ol>
 			</div>
+			<div class="rounded-2xl border border-(--line-divider) bg-(--page-bg) p-4">
+				<div class="flex items-center gap-2 mb-3">
+					<div class="text-sm font-bold flex-1">🔐 私密笔记</div>
+					<button id="pn-new" class="rounded-lg bg-(--btn-regular-bg) hover:bg-(--btn-regular-bg-hover) px-3 py-1.5 text-xs font-medium transition cursor-pointer">＋ 新建</button>
+				</div>
+				<div id="pn-editor" class="hidden flex-col gap-2 mb-3">
+					<input id="pn-title" type="text" placeholder="笔记标题" class="w-full rounded-lg px-3 py-2 text-sm bg-black/5 dark:bg-white/10 text-black/80 dark:text-white/80 outline-none focus:ring-2 ring-(--primary)" />
+					<textarea id="pn-content" rows="8" placeholder="内容（仅站长登录后可见，存你自己的数据库）" class="w-full rounded-lg px-3 py-2 text-sm bg-black/5 dark:bg-white/10 text-black/80 dark:text-white/80 outline-none focus:ring-2 ring-(--primary) font-mono"></textarea>
+					<div class="flex gap-2 items-center">
+						<button id="pn-save" class="rounded-lg bg-(--primary) text-white px-4 py-1.5 text-xs font-bold transition cursor-pointer">保存</button>
+						<button id="pn-cancel" class="rounded-lg bg-(--btn-regular-bg) hover:bg-(--btn-regular-bg-hover) px-4 py-1.5 text-xs font-medium transition cursor-pointer">取消</button>
+						<span id="pn-msg" class="text-xs opacity-50"></span>
+					</div>
+				</div>
+				<ul id="pn-list" class="flex flex-col gap-1.5 text-sm"></ul>
+				<p class="text-[11px] opacity-40 mt-2">存在你自己的数据库里，仅站长登录可见（手机/任何电脑打开本页均可查看）。注意：不要用「新建文章」存机密——文章会进公开仓库。</p>
+			</div>
 		</div>
 
 		<!-- 工具栏：筛选 + 搜索（管理员可见） -->
@@ -455,6 +472,93 @@ import MainGridLayout from "@layouts/MainGridLayout.astro";
 				}
 			});
 
+			// ---- 私密笔记 ----
+			var pnNotes = [];
+			var pnEditingId = null;
+			var pnList = document.getElementById("pn-list");
+			var pnEditor = document.getElementById("pn-editor");
+			var pnTitle = document.getElementById("pn-title");
+			var pnContent = document.getElementById("pn-content");
+			var pnMsg = document.getElementById("pn-msg");
+
+			function pnOpenEditor(note) {
+				pnEditingId = note ? note.id : null;
+				pnTitle.value = note ? note.title : "";
+				pnContent.value = note ? note.content : "";
+				pnMsg.textContent = "";
+				pnEditor.classList.remove("hidden");
+				pnEditor.classList.add("flex");
+				pnTitle.focus();
+			}
+			function pnCloseEditor() {
+				pnEditingId = null;
+				pnEditor.classList.add("hidden");
+				pnEditor.classList.remove("flex");
+			}
+			function renderNotes() {
+				pnList.innerHTML = "";
+				if (!pnNotes.length) {
+					var empty = document.createElement("li");
+					empty.className = "opacity-40 text-xs";
+					empty.textContent = "还没有笔记，点右上角「＋ 新建」";
+					pnList.appendChild(empty);
+					return;
+				}
+				pnNotes.forEach(function (n) {
+					var li = document.createElement("li");
+					li.className = "flex items-center gap-2 rounded-lg bg-black/5 dark:bg-white/10 px-3 py-2";
+					var t = document.createElement("span");
+					t.className = "flex-1 truncate font-medium";
+					t.textContent = n.title;
+					var u = document.createElement("span");
+					u.className = "text-[11px] opacity-40 shrink-0";
+					u.textContent = (n.updated_at || "").slice(0, 16);
+					var e = document.createElement("button");
+					e.className = "text-xs rounded-md px-2 py-1 bg-(--btn-regular-bg) hover:bg-(--btn-regular-bg-hover) transition cursor-pointer shrink-0";
+					e.textContent = "编辑";
+					e.onclick = function () { pnOpenEditor(n); };
+					var d = document.createElement("button");
+					d.className = "text-xs rounded-md px-2 py-1 bg-red-500/10 text-red-500 hover:bg-red-500/20 transition cursor-pointer shrink-0";
+					d.textContent = "删除";
+					d.onclick = function () {
+						if (!confirm("确定删除「" + n.title + "」？删除后不可恢复")) return;
+						fetch("/api/admin/notes?id=" + n.id, { method: "DELETE" }).then(function () { loadNotes(); });
+					};
+					li.appendChild(t);
+					li.appendChild(u);
+					li.appendChild(e);
+					li.appendChild(d);
+					pnList.appendChild(li);
+				});
+			}
+			function loadNotes() {
+				fetch("/api/admin/notes")
+					.then(function (r) { return r.json(); })
+					.then(function (d) {
+						pnNotes = (d && d.notes) || [];
+						renderNotes();
+					})
+					.catch(function () {});
+			}
+			document.getElementById("pn-new").onclick = function () { pnOpenEditor(null); };
+			document.getElementById("pn-cancel").onclick = pnCloseEditor;
+			document.getElementById("pn-save").onclick = function () {
+				var title = pnTitle.value.trim();
+				if (!title) { pnMsg.textContent = "标题不能为空"; return; }
+				pnMsg.textContent = "保存中…";
+				fetch("/api/admin/notes", {
+					method: pnEditingId ? "PUT" : "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ id: pnEditingId, title: title, content: pnContent.value }),
+				})
+					.then(function (r) { return r.json(); })
+					.then(function (d) {
+						if (d && d.ok) { pnMsg.textContent = "已保存 ✓"; pnCloseEditor(); loadNotes(); }
+						else { pnMsg.textContent = (d && d.error) || "保存失败"; }
+					})
+					.catch(function () { pnMsg.textContent = "网络错误"; });
+			};
+
 			fetch("/api/auth/me")
 				.then(function (r) {
 					return r.json();
@@ -468,6 +572,7 @@ import MainGridLayout from "@layouts/MainGridLayout.astro";
 						document.getElementById("manage-loading").classList.remove("hidden");
 						paintTabs();
 						load();
+						loadNotes();
 					}
 					// 非管理员保持门禁
 				})
