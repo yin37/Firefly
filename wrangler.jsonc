@@ -12,6 +12,10 @@
 		{
 			"pattern": "blog.xiaoyin.ccwu.cc",
 			"custom_domain": true
+		},
+		{
+			"pattern": "blog.yin37.dpdns.org",
+			"custom_domain": true
 		}
 	],
 	"d1_databases": [
