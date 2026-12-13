@@ -46,7 +46,7 @@ export const siteConfig: SiteConfig = {
 	subtitle: "记录与分享",
 
 	// 站点 URL
-	site_url: "https://blog.xiaoyin.ccwu.cc",
+	site_url: "https://blog.yin37.dpdns.org",
 
 	// 站点描述
 	description:

@@ -6,7 +6,7 @@ backend:
   auth_endpoint: /auth
 media_folder: /public/images
 public_folder: /images
-site_url: https://blog.xiaoyin.ccwu.cc
+site_url: https://blog.yin37.dpdns.org
 locale: zh_CN
 
 collections:

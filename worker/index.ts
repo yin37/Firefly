@@ -816,39 +816,7 @@ export default {
 				return json({ error: "服务器错误" }, 500);
 			}
 		}
-		// 备用域名访问时：把静态 HTML 里的主域绝对链接改写为当前域名，
-		// 保证在主域被墙期间，页面内导航全程留在可用域名上。主域访问零开销。
-		const PRIMARY_HOST = "blog.xiaoyin.ccwu.cc";
-		if (url.hostname !== PRIMARY_HOST) {
-			const headers = new Headers(request.headers);
-			headers.set("accept-encoding", "identity");
-			const resp = await env.ASSETS.fetch(new Request(url, { method: request.method, headers, body: request.body, redirect: "manual" }));
-			const ct = resp.headers.get("content-type") || "";
-			if (ct.includes("text/html") && resp.status === 200) {
-				const html = await resp.text();
-				const rewritten = html.split(PRIMARY_HOST).join(url.hostname);
-				const h = new Headers(resp.headers);
-				h.delete("content-length");
-				h.delete("content-encoding");
-				h.set("x-rw", "1");
-				// HTML 不进边缘缓存：改写后的版本只由本分支产生，
-				// 避免缓存键交叉污染导致回退到主域链接版本
-				h.set("cache-control", "no-store");
-				return new Response(rewritten, { status: resp.status, statusText: resp.statusText, headers: h });
-			}
-			const h2 = new Headers(resp.headers);
-			h2.set("x-rw", "skip:" + ct + ":" + resp.status);
-			if (ct.includes("text/html")) h2.set("cache-control", "no-store");
-			return new Response(resp.body, { status: resp.status, statusText: resp.statusText, headers: h2 });
-		}
-		// 判别特征头：只要响应带 x-fw，即证明经过 firefly（主域分支）
-		const fres = await env.ASSETS.fetch(request);
-		const h3 = new Headers(fres.headers);
-		h3.set("x-fw", "F1");
-		// 主域 HTML 不进边缘缓存，避免与备用域名的缓存键交叉污染
-		// （改写分支输出的版本才是备用域名该有的内容）
-		if ((h3.get("content-type") || "").includes("text/html")) h3.set("cache-control", "no-store");
-		return new Response(fres.body, { status: fres.status, statusText: fres.statusText, headers: h3 });
+		return env.ASSETS.fetch(request);
 	},
 
 	// 定时任务：每天北京时间 05:00 自动备份数据库到 KV
