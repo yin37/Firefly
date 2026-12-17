@@ -195,7 +195,7 @@ const relatedPosts = await getRelatedPosts(entry, 5);
 const seriesData = await getSeriesPosts(entry);
 
 // 后台编辑入口：跳转到 Sveltia CMS 中这篇文章的编辑页
-const adminEditUrl = `${url("/admin/")}#/collections/posts/entries/${removeFileExtension(entry.id)}`;
+const adminEditUrl = `${url("/manage/")}?edit=${encodeURIComponent(removeFileExtension(entry.id))}`;
 ---
 
 <MainGridLayout
@@ -596,7 +596,6 @@ const adminEditUrl = `${url("/admin/")}#/collections/posts/entries/${removeFileE
         </>
       )}
 
-      <!-- 后台编辑入口：仅方便站长快速修改，访客点击会停在 GitHub 登录页，无法写入 -->
       <div class="flex items-center gap-2 mb-2 onload-animation">
         <!-- 阅读量（访客可见，存自家数据库） -->
         <span id="post-views" data-slug={removeFileExtension(entry.id)}
@@ -616,10 +615,10 @@ const adminEditUrl = `${url("/admin/")}#/collections/posts/entries/${removeFileE
           <span>删除</span>
         </button>
         <a
-          href={adminEditUrl}
+          id="admin-edit-link" hidden href={adminEditUrl}
           target="_blank"
           rel="noopener"
-          class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium bg-(--btn-regular-bg) text-(--btn-content) hover:bg-(--btn-hover-bg) active:scale-95 transition"
+          class="hidden items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium bg-(--btn-regular-bg) text-(--btn-content) hover:bg-(--btn-hover-bg) active:scale-95 transition"
         >
           <Icon name="material-symbols:edit-outline" class="text-base" />
           <span>编辑</span>
@@ -762,6 +761,11 @@ const adminEditUrl = `${url("/admin/")}#/collections/posts/entries/${removeFileE
       var currentUser = null;
 
       function show() {
+        const edit = document.getElementById("admin-edit-link");
+        if (currentUser?.isAdmin && edit) {
+          edit.hidden = false;
+          edit.classList.replace("hidden", "inline-flex");
+        }
         btn.classList.remove("hidden");
         btn.classList.add("inline-flex");
       }

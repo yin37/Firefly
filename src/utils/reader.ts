@@ -82,6 +82,12 @@ function showPanel(key: string) {
 			link.textContent = item.title;
 			link.href = item.url;
 			if (link.origin !== location.origin) { link.target = "_blank"; link.rel = "noopener noreferrer"; }
+			if (key === "history" && item.offset && !item.done && link.origin === location.origin) {
+				const hint = document.createElement("small");
+				hint.textContent = "从上次位置继续";
+				link.append(hint);
+				link.hash = "resume-reading";
+			}
 			link.onclick = () => panel.close();
 			row.append(link, action("移除", () => {
 				store(key, items(key).filter(row => row.url !== item.url));
@@ -204,7 +210,19 @@ function initialize() {
 		}
 	}
 	refreshButtons();
+	resumeReading();
 }
+function resumeReading() {
+	if (location.hash !== "#resume-reading" || !active?.offset) return;
+	const record = active;
+	const top = active.offset;
+	requestAnimationFrame(() => requestAnimationFrame(() => {
+		if (active !== record || location.hash !== "#resume-reading") return;
+		history.replaceState(history.state, "", location.pathname + location.search);
+		window.scrollTo({ top, behavior: "instant" });
+	}));
+}
+window.addEventListener("hashchange", resumeReading);
 let lastScroll = scrollY;
 let progressTimer = 0;
 window.addEventListener("scroll", () => {

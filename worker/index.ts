@@ -1,3 +1,5 @@
+import { parseDocument, isMap } from "yaml";
+
 // 博客账号系统 API：邮箱注册 / 登录 / 会话 / 私人内容解锁
 // - 数据存 D1 (firefly-users)
 // - 管理员 = 邮箱在 ADMIN_EMAILS 名单中（wrangler.jsonc vars）
@@ -239,7 +241,10 @@ async function fetchPostRaw(env: Env, path: string): Promise<string | null> {
 
 // UTF-8 安全 base64（btoa 不支持非 ASCII，分块转换避免栈溢出）
 function utf8ToBase64(text: string): string {
-	const bytes = new TextEncoder().encode(text);
+	return toBase64(new TextEncoder().encode(text));
+}
+
+function toBase64(bytes: Uint8Array): string {
 	let bin = "";
 	const CHUNK = 0x8000;
 	for (let i = 0; i < bytes.length; i += CHUNK) {
@@ -264,7 +269,7 @@ function parseFrontmatterField(fm: string, key: string): string {
 
 // 解析 markdown 的 frontmatter 区块
 function splitFrontmatter(raw: string): { fm: string; body: string } {
-	const m = raw.match(/^---\n([\s\S]*?)\n---\n?/);
+	const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
 	if (!m) return { fm: "", body: raw };
 	return { fm: m[1], body: raw.slice(m[0].length) };
 }
@@ -332,6 +337,101 @@ async function doBackup(env: Env): Promise<{ key: string; size: number }> {
 		console.error("D1 backup saved, but KV retention cleanup failed");
 	}
 	return { key, size: new TextEncoder().encode(sql).byteLength };
+}
+
+async function handleEditor(request: Request, env: Env, url: URL) {
+	const { token, repo, branch } = ghEnv(env);
+	const endpoint = "https://api.github.com/repos/" + repo + "/contents/";
+	const conflict = () => json({ error: "仓库已有同名文件或更新版本。请保留草稿，重新打开原文核对后再提交。" }, 409);
+	async function write(path: string, content: string, message: string, sha?: string) {
+		const result = await fetch(endpoint + encPath(path), {
+			method: "PUT", headers: ghHeaders(token),
+			body: JSON.stringify({ content, branch, message, sha }),
+		});
+		if (result.status === 409 || result.status === 422) return conflict();
+		if (!result.ok) return json({ error: "仓库写入失败，请检查服务状态及写入权限" }, 502);
+		const saved = await result.json<{ content: { sha: string } }>();
+		return json({ ok: true, sha: saved.content.sha, path });
+	}
+	if (url.pathname === "/api/admin/image") {
+		if (request.method !== "POST" || request.headers.get("Content-Type") !== "image/webp") {
+			return json({ error: "请选择支持 WebP 的浏览器上传图片" }, 415);
+		}
+		const bytes = new Uint8Array(await request.arrayBuffer());
+		if (bytes.length > 4 * 1024 ** 2) return json({ error: "压缩后图片仍超过 4 MB" }, 413);
+		const header = new TextDecoder().decode(bytes.slice(0, 16));
+		if (!/^RIFF[\s\S]{4}WEBPVP8[ LX]/.test(header)) return json({ error: "图片格式有误" }, 400);
+		return write("public/images/" + crypto.randomUUID() + ".webp", toBase64(bytes), "上传文章图片");
+	}
+	const reading = request.method === "GET";
+	if (!reading && request.method !== "PUT") return json({ error: "请求方式不支持" }, 405);
+	const input: any = reading ? null : await request.json().catch(() => null);
+	if (!reading && (!input || typeof input.sha !== "string")) return json({ error: "缺少版本信息" }, 400);
+	const settings = url.pathname === "/api/admin/shortcuts";
+	const slug = reading ? url.searchParams.get("slug") : input.slug;
+	if (!settings && (typeof slug !== "string" || !slug || /[\\?#\x00-\x1f]/.test(slug) ||
+		slug.split("/").some((segment: string) => !segment || segment.startsWith(".")))) {
+		return json({ error: "文章路径无效" }, 400);
+	}
+	const creating = !settings && !reading && !input.sha;
+	if (creating && !/^[\p{L}\p{N}_-]{1,80}$/u.test(slug)) return json({ error: "请使用中英文、数字、下划线或短横线作为新文章网址" }, 400);
+	let path = "src/config/shortcuts.json";
+	if (!settings) {
+		const file = await findPostFile(env, slug);
+		if (creating && file) return conflict();
+		if (!creating && !file) return json({ error: "未找到原文，请刷新列表" }, 404);
+		path = file?.path || "src/content/posts/" + slug + ".md";
+	}
+	let sha = "";
+	let source = "";
+	if (!creating) {
+		// Read content and version from the same GitHub response.
+		const res = await fetch(endpoint + encPath(path) + "?ref=" + encodeURIComponent(branch), { headers: ghHeaders(token) });
+		if (!res.ok) return json({ error: "无法读取源文件" }, 502);
+		const file = await res.json<{ sha: string; content: string; encoding: string }>();
+		if (file.encoding !== "base64") return json({ error: "文件较大，请使用高级编辑器" }, 422);
+		sha = file.sha;
+		if (!reading && input.sha !== sha) return conflict();
+		source = new TextDecoder().decode(Uint8Array.from(atob(file.content), c => c.charCodeAt(0)));
+	}
+	if (settings) {
+		if (reading) return json({ sha, links: JSON.parse(source).links });
+		if (!Array.isArray(input.links) || !input.links.every((item: any) =>
+			typeof item?.label === "string" && item.label.trim() && typeof item.url === "string" &&
+			/^(https:\/\/[^/]|\/[^/\\])/.test(item.url) && !/[\s\\]/.test(item.url) && URL.canParse(item.url, url.origin))) {
+			return json({ error: "请为每项填写名称和以 / 或 https:// 开头的网址" }, 400);
+		}
+		const links = input.links.map(({label, url}: {label: string; url: string}) => ({label, url}));
+		return write(path, utf8ToBase64(JSON.stringify({links}, null, 2) + "\n"), "更新首页快捷入口", sha);
+	}
+	const { fm, body } = splitFrontmatter(source);
+	const doc = parseDocument(creating ? "title: ''" : fm);
+	if (!isMap(doc.contents) || doc.errors.length) return json({ error: "无法解析文章属性，请用高级编辑器检查" }, 422);
+	if (doc.get("deleted") === true) return json({ error: "请先从回收站恢复文章" }, 409);
+	const fields = ["title", "description", "category", "image", "series"];
+	if (reading) {
+		const text = Object.fromEntries(fields.map(key => [key, String(doc.get(key) ?? "")]));
+		return json({ ...text, sha, slug, body, published: String(doc.get("published")).slice(0,10),
+			tags: doc.get("tags") || [], pinned: !!doc.get("pinned"), hidden: !!doc.get("hidden"),
+			draft: !!doc.get("draft"), protected: !!doc.get("password"), mdx: path.endsWith(".mdx") });
+	}
+	if (!fields.every(key => typeof input[key] === "string") || !input.title.trim() ||
+		typeof input.body !== "string" || !input.body.trim() || !Array.isArray(input.tags) ||
+		!input.tags.every((tag: unknown) => typeof tag === "string") ||
+		![input.pinned, input.hidden].every(v => typeof v === "boolean") ||
+		!/^\d{4}-\d{2}-\d{2}$/.test(input.published) || !Number.isFinite(Date.parse(input.published)) ||
+		new Date(input.published).toISOString().slice(0,10) !== input.published) {
+		return json({ error: "请检查标题、日期和正文" }, 400);
+	}
+	for (const key of [...fields, "tags", "pinned", "hidden"]) {
+		if (doc.get(key) !== input[key]) doc.set(key, input[key]);
+	}
+	if (creating || String(doc.get("published")).slice(0,10) !== input.published) doc.set("published", input.published);
+	doc.set("draft", false);
+	doc.set("updated", beijingDay());
+	const markdown = "---\n" + doc.toString({ lineWidth: 0 }) + "---\n" + input.body;
+	if (new TextEncoder().encode(markdown).length > 1000000) return json({ error: "文章超过 1 MB，请缩小后提交" }, 413);
+	return write(path, utf8ToBase64(markdown), "更新文章：" + input.title, sha || undefined);
 }
 
 async function handleApi(request: Request, env: Env, url: URL): Promise<Response> {
@@ -471,6 +571,16 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 		return json({ password: env.PRIVATE_PASSWORD || "" });
 	}
 
+	if (["/api/admin/article", "/api/admin/image", "/api/admin/shortcuts"].includes(path)) {
+		const user = await getSessionUser(env, request);
+		if (!user?.isAdmin) return json({ error: "请用站长账号登录" }, 403);
+		if (!ghEnv(env).token) return json({ error: "请先配置仓库写入权限" }, 503);
+		if (method !== "GET" && request.headers.get("Origin") !== url.origin) {
+			return json({ error: "请从本站工作台保存" }, 403);
+		}
+		return handleEditor(request, env, url);
+	}
+
 	// ---- 后台文章列表（仅管理员）：标题 + 删除/隐藏状态 ----
 	if (path === "/api/admin/posts" && method === "GET") {
 		const user = await getSessionUser(env, request);
@@ -485,7 +595,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 				`https://api.github.com/repos/${repo}/contents/${encPath(dir)}?ref=${encodeURIComponent(branch)}`,
 				{ headers: ghHeaders(token) },
 			);
-			if (!r.ok) return [];
+			if (!r.ok) throw new Error("读取目录失败");
 			const arr: any[] = await r.json();
 			const files: any[] = [];
 			for (const item of arr) {
@@ -496,28 +606,23 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 		}
 
 		const files = await listDir("src/content/posts");
-		const posts: any[] = [];
-		for (const f of files) {
-			const slug = String(f.path)
-				.replace(/^src\/content\/posts\//, "")
-				.replace(/\.(md|mdx)$/i, "");
-			let title = slug;
-			let deleted = false;
-			let hidden = false;
-			let authorEmail = "";
-			let published = "";
-			let category = "";
-			const raw = await fetchPostRaw(env, f.path);
-			if (raw) {
+		const posts = [];
+		// Limit concurrent requests to stay within the Worker connection budget.
+		for (let i = 0; i < files.length; i += 5) {
+			const page = await Promise.all(files.slice(i, i + 5).map(async file => {
+				const slug = file.path.slice("src/content/posts/".length).replace(/\.mdx?$/i, "");
+				const raw = await fetchPostRaw(env, file.path);
+				if (raw === null) throw new Error("读取文章失败");
 				const { fm } = splitFrontmatter(raw);
-				title = parseFrontmatterField(fm, "title") || slug;
-				deleted = /^deleted:\s*true\b/m.test(fm);
-				hidden = /^hidden:\s*true\b/m.test(fm);
-				authorEmail = parseFrontmatterField(fm, "authorEmail");
-				published = parseFrontmatterField(fm, "published");
-				category = parseFrontmatterField(fm, "category");
-			}
-			posts.push({ slug, title, deleted, hidden, authorEmail, published, category });
+				const meta = parseDocument(fm);
+				const flag = (name: string) => meta.get(name) === true;
+				const field = (name: string) => String(meta.get(name) ?? "");
+				return { slug, title: field("title") || slug, authorEmail: field("authorEmail"),
+					published: field("published"), updated: field("updated"), category: field("category"),
+					deleted: flag("deleted"), hidden: flag("hidden"), draft: flag("draft"),
+					pinned: flag("pinned"), protected: !!field("password") };
+			}));
+			posts.push(...page);
 		}
 		return json({ posts });
 	}
@@ -876,7 +981,11 @@ export default {
 			url.pathname !== "/api/dynamic.json"
 		) {
 			try {
-				return await handleApi(request, env, url);
+				const result = await handleApi(request, env, url);
+				if (url.pathname.startsWith("/api/admin/") || url.pathname === "/api/auth/me") {
+					result.headers.set("Cache-Control", "private, no-store");
+				}
+				return result;
 			} catch (e: any) {
 				return json({ error: "服务器错误" }, 500);
 			}

@@ -96,7 +96,9 @@ const bottomTags = metaTagCount > 0 ? tagList.slice(0, metaTagCount) : tagList;
 const hiddenTags = tagList.slice(bottomTags.length);
 const hiddenTagCount = hiddenTags.length;
 
-const { remarkPluginFrontmatter } = await render(entry);
+const { remarkPluginFrontmatter, headings } = await render(entry);
+const sections = password ? [] : headings.filter(h => h.depth === 2).slice(0, 4)
+	.map(h => ({ ...h, text: h.text.replace(/#$/, "").trim() }));
 const descriptionText = description || (remarkPluginFrontmatter.excerpt || "")
 	.replace(/https?:\/\/\S+/g, "").replace(/[#*\[\]_]/g, "").trim();
 const videoCount = entry.body?.match(/bilibili\.com\/video\/BV/g)?.length ?? 0;
@@ -183,6 +185,16 @@ const minutes = remarkPluginFrontmatter.minutes;
     >
       {descriptionText}
     </div>
+
+    {sections.length > 1 && (
+      <nav class="card-sections" aria-label={title + "章节"} data-pagefind-ignore>
+        {sections.map(h => (
+          <a href={url + "#" + encodeURIComponent(h.slug)} title={h.text}>
+            {h.text.split(" · ")[0]}
+          </a>
+        ))}
+      </nav>
+    )}
 
     <!-- bottom tags（与 stats 二选一） -->
     {showTagsAtBottom && bottomTags.length > 0 && (
