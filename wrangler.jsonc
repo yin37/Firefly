@@ -6,6 +6,7 @@
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS",
+		"run_worker_first": true,
 		"not_found_handling": "404-page"
 	},
 	"routes": [
@@ -31,6 +32,12 @@
 			"id": "dc67d08326c845238a219a7050b509b4"
 		}
 	],
+	"observability": {
+		"logs": {
+			"enabled": true,
+			"invocation_logs": false
+		}
+	},
 	"triggers": {
 		"crons": ["0 21 * * *"]
 	},

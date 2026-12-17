@@ -63,35 +63,44 @@
 			<p class="links">已有账号？<a href="/login/">直接登录</a> · <a href="/">回首页</a></p>
 		</div>
 		<script>
-			var msg = document.getElementById('msg');
-			var btn = document.getElementById('btn');
+			const msg = document.querySelector<HTMLParagraphElement>('#msg');
+			const btn = document.querySelector<HTMLButtonElement>('#btn');
+			const form = document.querySelector<HTMLFormElement>('#f');
 
-			document.getElementById('f').addEventListener('submit', function(e) {
-				e.preventDefault();
-				var pwd = document.getElementById('password').value;
-				var pwd2 = document.getElementById('password2').value;
-				if (pwd !== pwd2) { msg.className = 'msg err'; msg.textContent = '两次输入的密码不一致'; return; }
-				btn.disabled = true;
-				msg.textContent = '';
-				fetch('/api/auth/register', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({
-						email: document.getElementById('email').value.trim(),
-						password: pwd
+			if (msg && btn && form) {
+				setupForm(form, msg, btn);
+			}
+
+			function setupForm(form: HTMLFormElement, msg: HTMLParagraphElement, btn: HTMLButtonElement) {
+
+				form.addEventListener('submit', function(e) {
+					e.preventDefault();
+					const fields = new FormData(form);
+					var pwd = String(fields.get('password') ?? '');
+					var pwd2 = String(fields.get('password2') ?? '');
+					if (pwd !== pwd2) { msg.className = 'msg err'; msg.textContent = '两次输入的密码不一致'; return; }
+					btn.disabled = true;
+					msg.textContent = '';
+					fetch('/api/auth/register', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							email: String(fields.get('email') ?? '').trim(),
+							password: pwd
+						})
+					}).then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+					.then(function(res) {
+						if (res.ok) {
+							msg.className = 'msg ok'; msg.textContent = '注册成功，正在进入…';
+							setTimeout(function(){ location.href = '/'; }, 600);
+						} else {
+							msg.className = 'msg err'; msg.textContent = (res.d && res.d.error) || '注册失败';
+							btn.disabled = false;
+						}
 					})
-				}).then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
-				.then(function(res) {
-					if (res.ok) {
-						msg.className = 'msg ok'; msg.textContent = '注册成功，正在进入…';
-						setTimeout(function(){ location.href = '/'; }, 600);
-					} else {
-						msg.className = 'msg err'; msg.textContent = (res.d && res.d.error) || '注册失败';
-						btn.disabled = false;
-					}
-				})
-				.catch(function() { msg.className = 'msg err'; msg.textContent = '网络错误，请重试'; btn.disabled = false; });
-			});
+					.catch(function() { msg.className = 'msg err'; msg.textContent = '网络错误，请重试'; btn.disabled = false; });
+				});
+			}
 		</script>
 	</body>
 </html>

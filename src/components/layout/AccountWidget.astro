@@ -157,6 +157,14 @@ import { url } from "@/utils/url-utils";
 </style>
 
 <script>
+	type Account = { email: string; isAdmin: boolean };
+	type AuthFields = { email: string; password: string };
+
+	declare global {
+		interface Window {
+			__authWidgetInit?: boolean;
+		}
+	}
 	// 全部用 document 级事件委托：Swup 切页替换 DOM 后依然有效，不会出现“点了没反应”
 	(function () {
 		if (window.__authWidgetInit) return;
@@ -164,15 +172,15 @@ import { url } from "@/utils/url-utils";
 
 		var ME_CACHE = "ff_me_cache";
 
-		function $(id) {
-			return document.getElementById(id);
+		function $<T extends HTMLElement = HTMLElement>(id: string) {
+			return document.querySelector<T>("#" + id);
 		}
 		function clearMeCache() {
 			try {
 				sessionStorage.removeItem(ME_CACHE);
 			} catch (e) {}
 		}
-		function setLoading(btn, on) {
+		function setLoading(btn: HTMLButtonElement | null, on: boolean) {
 			if (!btn) return;
 			btn.disabled = on;
 			btn.style.opacity = on ? "0.5" : "";
@@ -193,7 +201,7 @@ import { url } from "@/utils/url-utils";
 			overlay.classList.add("hidden");
 			if (btn) btn.setAttribute("aria-expanded", "false");
 		}
-		function switchTab(name) {
+		function switchTab(name: string | null) {
 			var overlay = $("auth-overlay");
 			if (!overlay) return;
 			overlay.querySelectorAll(".auth-tab").forEach(function (t) {
@@ -212,7 +220,7 @@ import { url } from "@/utils/url-utils";
 			if (lm) lm.textContent = "";
 			if (rm) rm.textContent = "";
 		}
-		function showLoggedIn(user) {
+		function showLoggedIn(user: Account) {
 			var formsBox = $("auth-forms");
 			var userBox = $("auth-user");
 			if (formsBox) formsBox.classList.add("hidden");
@@ -234,7 +242,12 @@ import { url } from "@/utils/url-utils";
 			}
 		}
 
-		function handleAuth(kind, body, msgEl, btnEl) {
+		function handleAuth(
+			kind: "login" | "register",
+			body: AuthFields,
+			msgEl: HTMLElement | null,
+			btnEl: HTMLButtonElement | null,
+		) {
 			setLoading(btnEl, true);
 			if (msgEl) msgEl.textContent = "";
 			clearMeCache();
@@ -270,7 +283,7 @@ import { url } from "@/utils/url-utils";
 					if (kind === "login" && code === "NO_ACCOUNT") {
 						// 账号不存在 → 自动切到注册页签并带入邮箱
 						if (msgEl) msgEl.textContent = text;
-						var regEmail = $("auth-reg-email");
+						var regEmail = $<HTMLInputElement>("auth-reg-email");
 						if (regEmail) regEmail.value = body.email || "";
 						switchTab("register");
 						var rp = $("auth-reg-password");
@@ -280,7 +293,7 @@ import { url } from "@/utils/url-utils";
 					if (kind === "register" && code === "ALREADY_EXISTS") {
 						// 已注册 → 自动切回登录页签并带入邮箱
 						if (msgEl) msgEl.textContent = text;
-						var loginEmail = $("auth-login-email");
+						var loginEmail = $<HTMLInputElement>("auth-login-email");
 						if (loginEmail) loginEmail.value = body.email || "";
 						switchTab("login");
 						var lp = $("auth-login-password");
@@ -305,7 +318,7 @@ import { url } from "@/utils/url-utils";
 		// ---- 事件委托：所有交互在 document 上拦截，元素随时重新查询 ----
 		document.addEventListener("click", function (e) {
 			var t = e.target;
-			if (!t || !t.closest) return;
+			if (!(t instanceof Element)) return;
 			if (t.closest("#auth-switch")) {
 				var overlay = $("auth-overlay");
 				if (overlay && !overlay.classList.contains("hidden")) closeModal();
@@ -343,23 +356,23 @@ import { url } from "@/utils/url-utils";
 
 		document.addEventListener("submit", function (e) {
 			var f = e.target;
-			if (!f || !f.id) return;
+			if (!(f instanceof HTMLFormElement)) return;
 			if (f.id === "auth-login-form") {
 				e.preventDefault();
 				handleAuth(
 					"login",
 					{
-						email: ($("auth-login-email") || {}).value ? $("auth-login-email").value.trim() : "",
-						password: ($("auth-login-password") || {}).value || "",
+						email: $<HTMLInputElement>("auth-login-email")?.value.trim() ?? "",
+						password: $<HTMLInputElement>("auth-login-password")?.value ?? "",
 					},
 					$("auth-login-msg"),
-					$("auth-login-btn"),
+					$<HTMLButtonElement>("auth-login-btn"),
 				);
 			}
 			if (f.id === "auth-register-form") {
 				e.preventDefault();
-				var pwd = ($("auth-reg-password") || {}).value || "";
-				var pwd2 = ($("auth-reg-password2") || {}).value || "";
+				var pwd = $<HTMLInputElement>("auth-reg-password")?.value ?? "";
+				var pwd2 = $<HTMLInputElement>("auth-reg-password2")?.value ?? "";
 				if (pwd !== pwd2) {
 					var rm = $("auth-reg-msg");
 					if (rm) rm.textContent = "两次输入的密码不一致";
@@ -368,21 +381,21 @@ import { url } from "@/utils/url-utils";
 				handleAuth(
 					"register",
 					{
-						email: ($("auth-reg-email") || {}).value ? $("auth-reg-email").value.trim() : "",
+						email: $<HTMLInputElement>("auth-reg-email")?.value.trim() ?? "",
 						password: pwd,
 					},
 					$("auth-reg-msg"),
-					$("auth-reg-btn"),
+					$<HTMLButtonElement>("auth-reg-btn"),
 				);
 			}
 			if (f.id === "auth-pwd-form") {
 				e.preventDefault();
 				var msg = $("auth-pwd-msg");
-				var btn = $("auth-pwd-btn");
-				var oldP = ($("auth-pwd-old") || {}).value || "";
-				var newP = ($("auth-pwd-new") || {}).value || "";
-				var newP2 = ($("auth-pwd-new2") || {}).value || "";
-				function pwdMsg(t) {
+				var btn = $<HTMLButtonElement>("auth-pwd-btn");
+				var oldP = $<HTMLInputElement>("auth-pwd-old")?.value ?? "";
+				var newP = $<HTMLInputElement>("auth-pwd-new")?.value ?? "";
+				var newP2 = $<HTMLInputElement>("auth-pwd-new2")?.value ?? "";
+				function pwdMsg(t: string) {
 					if (msg) {
 						msg.textContent = t;
 						msg.classList.toggle("hidden", !t);
@@ -407,7 +420,7 @@ import { url } from "@/utils/url-utils";
 							pwdMsg("");
 							pwdMsg("✅ 密码已修改，请牢记新密码");
 							["auth-pwd-old", "auth-pwd-new", "auth-pwd-new2"].forEach(function (id) {
-								var el = $(id);
+								var el = $<HTMLInputElement>(id);
 								if (el) el.value = "";
 							});
 							setTimeout(function () {
@@ -441,14 +454,14 @@ import { url } from "@/utils/url-utils";
 
 		// 其他组件（私人书架门禁、内容管理门禁）通过该事件拉起弹窗
 		document.addEventListener("open-auth-modal", function (e) {
-			if (e.detail && e.detail.tab === "register") switchTab("register");
+			if (e instanceof CustomEvent && e.detail?.tab === "register") switchTab("register");
 			openModal();
 		});
 
 		// 初始化：查会话状态，决定按钮图标（10 分钟缓存，避免每页都请求）
-		var cached = null;
+		var cached: { user: Account | null; exp: number } | null = null;
 		try {
-			cached = JSON.parse(sessionStorage.getItem(ME_CACHE));
+			cached = JSON.parse(sessionStorage.getItem(ME_CACHE) ?? "null");
 		} catch (e) {}
 		if (cached && cached.exp > Date.now() && typeof cached.user !== "undefined") {
 			if (cached.user) showLoggedIn(cached.user);

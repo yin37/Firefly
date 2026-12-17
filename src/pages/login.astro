@@ -72,50 +72,73 @@
 			</div>
 		</div>
 		<script>
-			var redirect = new URLSearchParams(location.search).get('redirect') || '/';
-			var msg = document.getElementById('msg');
-			var btn = document.getElementById('btn');
+			const msg = document.querySelector<HTMLParagraphElement>('#msg');
+			const btn = document.querySelector<HTMLButtonElement>('#btn');
+			const form = document.querySelector<HTMLFormElement>('#f');
 
-			fetch('/api/auth/me').then(function(r){ return r.json(); }).then(function(d){
-				if (d && d.user) {
-					document.getElementById('logged').style.display = 'block';
-					document.getElementById('form-box').style.display = 'none';
-					document.getElementById('who').textContent = d.user.email;
-					document.getElementById('badge').textContent = d.user.isAdmin ? '管理员' : '普通用户';
-				} else {
-					document.getElementById('form-box').style.display = 'block';
+			if (msg && btn && form) {
+				setupForm(form, msg, btn);
+			}
+
+			function setupForm(form: HTMLFormElement, msg: HTMLParagraphElement, btn: HTMLButtonElement) {
+
+				const requestedPath = new URLSearchParams(location.search).get('redirect');
+				let redirect = '/';
+				if (requestedPath) {
+					try {
+						const target = new URL(requestedPath, location.origin);
+						if (target.origin === location.origin) redirect = target.href;
+					} catch {}
 				}
-			});
+				const logged = document.getElementById('logged');
+				const formBox = document.getElementById('form-box');
+				const who = document.getElementById('who');
+				const badge = document.getElementById('badge');
 
-			document.getElementById('logout').addEventListener('click', function() {
-				fetch('/api/auth/logout', { method: 'POST' }).then(function(){
-					location.href = '/';
-				});
-			});
-
-			document.getElementById('f').addEventListener('submit', function(e) {
-				e.preventDefault();
-				btn.disabled = true;
-				msg.textContent = '';
-				fetch('/api/auth/login', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({
-						email: document.getElementById('email').value.trim(),
-						password: document.getElementById('password').value
-					})
-				}).then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
-				.then(function(res) {
-					if (res.ok) {
-						msg.className = 'msg ok'; msg.textContent = '登录成功，正在跳转…';
-						setTimeout(function(){ location.href = redirect; }, 500);
+				fetch('/api/auth/me').then(function(r){ return r.json(); }).then(function(d){
+					if (d && d.user) {
+						if (logged) logged.style.display = 'block';
+						if (formBox) formBox.style.display = 'none';
+						if (who) who.textContent = d.user.email;
+						if (badge) badge.textContent = d.user.isAdmin ? '管理员' : '普通用户';
 					} else {
-						msg.className = 'msg err'; msg.textContent = (res.d && res.d.error) || '登录失败';
-						btn.disabled = false;
+						if (formBox) formBox.style.display = 'block';
 					}
-				})
-				.catch(function() { msg.className = 'msg err'; msg.textContent = '网络错误，请重试'; btn.disabled = false; });
-			});
+				}).catch(() => {
+					if (formBox) formBox.style.display = 'block';
+				});
+
+				document.getElementById('logout')?.addEventListener('click', function() {
+					fetch('/api/auth/logout', { method: 'POST' }).then(function(){
+						location.href = '/';
+					});
+				});
+
+				form.addEventListener('submit', function(e) {
+					e.preventDefault();
+					const fields = new FormData(form);
+					btn.disabled = true;
+					msg.textContent = '';
+					fetch('/api/auth/login', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							email: String(fields.get('email') ?? '').trim(),
+							password: String(fields.get('password') ?? '')
+						})
+					}).then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+					.then(function(res) {
+						if (res.ok) {
+							msg.className = 'msg ok'; msg.textContent = '登录成功，正在跳转…';
+							setTimeout(function(){ location.href = redirect; }, 500);
+						} else {
+							msg.className = 'msg err'; msg.textContent = (res.d && res.d.error) || '登录失败';
+							btn.disabled = false;
+						}
+					})
+					.catch(function() { msg.className = 'msg err'; msg.textContent = '网络错误，请重试'; btn.disabled = false; });
+				});
+			}
 		</script>
 	</body>
 </html>

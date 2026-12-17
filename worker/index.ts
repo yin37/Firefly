@@ -1,12 +1,12 @@
 // 博客账号系统 API：邮箱注册 / 登录 / 会话 / 私人内容解锁
 // - 数据存 D1 (firefly-users)
 // - 管理员 = 邮箱在 ADMIN_EMAILS 名单中（wrangler.jsonc vars）
-// - 非静态路径 /api/* 进入本 Worker，其余全部回落到静态资源
+// - 旧域重定向到主域，/api/* 由 Worker 处理，其余交给静态资源
 
 interface Env {
 	DB: any;
 	ASSETS: { fetch: (req: Request) => Promise<Response> };
-	BACKUPS?: any; // KV 存储绑定：数据库每日备份（put/list/delete 子集，兼容 R2 接口）
+	BACKUPS?: any; // KV 存储绑定：数据库每日备份
 	ADMIN_EMAILS: string;
 	PRIVATE_PASSWORD: string;
 	GH_TOKEN?: string;
@@ -14,6 +14,8 @@ interface Env {
 	GITHUB_BRANCH?: string;
 }
 
+const OLD_HOST = "blog.xiaoyin.ccwu.cc";
+const PRIMARY_HOST = "blog.yin37.dpdns.org";
 const COOKIE = "ff_session";
 const SESSION_DAYS = 30;
 const ITERATIONS = 100000;
@@ -274,46 +276,62 @@ function canManagePost(user: { email: string; isAdmin: boolean }, authorEmail: s
 	return a !== "" && a === user.email.toLowerCase();
 }
 
-// ---- 数据库备份：把 D1 全部表导出为 SQL 文本，存进 R2，保留最近 30 天 ----
+// D1 备份保存在 KV，SQL 可恢复到独立数据库。
+function quoteIdentifier(value: string): string {
+	return '"' + value.replace(/"/g, '""') + '"';
+}
+
+function sqlValue(value: unknown): string {
+	if (value == null) return "NULL";
+	if (typeof value === "number") return String(value);
+	return "'" + String(value).replace(/'/g, "''") + "'";
+}
+
 async function dumpDbToSql(env: Env): Promise<string> {
-	const tablesRes: any = await env.DB.prepare(
-		`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'`,
+	const { results: objects } = await env.DB.prepare(
+		`SELECT type, name, sql FROM sqlite_master
+		 WHERE type IN ('table', 'index') AND sql IS NOT NULL
+		 AND substr(name, 1, 7) != 'sqlite_' AND substr(name, 1, 4) != '_cf_'
+		 ORDER BY name`,
 	).all();
-	const tables = (tablesRes.results || []).map((r: any) => String(r.name));
-	const parts: string[] = [`-- firefly-users backup ${new Date().toISOString()}`, "-- restore: wrangler d1 execute firefly-users --remote --file <this-file>"];
-	for (const t of tables) {
-		const schemaRow: any = await env.DB.prepare(`SELECT sql FROM sqlite_master WHERE name = ?1`).bind(t).first();
-		if (schemaRow?.sql) parts.push(`DROP TABLE IF EXISTS ${t};`, `${schemaRow.sql};`);
-		const { results } = await env.DB.prepare(`SELECT * FROM ${t}`).all();
-		for (const row of results || []) {
-			const cols = Object.keys(row as any);
-			const vals = cols.map((c) => {
-				const v = (row as any)[c];
-				if (v === null || v === undefined) return "NULL";
-				if (typeof v === "number") return String(v);
-				return `'${String(v).replace(/'/g, "''")}'`;
-			});
-			parts.push(`INSERT INTO ${t} (${cols.join(", ")}) VALUES (${vals.join(", ")});`);
+	const tables = objects.filter((object: { type: string }) => object.type === "table");
+	const indexes = objects.filter((object: { type: string }) => object.type === "index");
+	const tableData = await env.DB.batch(
+		tables.map(({ name }: { name: string }) => env.DB.prepare(`SELECT * FROM ${quoteIdentifier(name)}`)),
+	);
+	const parts = [
+		`-- firefly-users backup ${new Date().toISOString()}`,
+		"-- Import into an empty, isolated D1 database.",
+		"PRAGMA defer_foreign_keys = ON;",
+	];
+	for (const { sql } of tables) parts.push(`${sql};`);
+	for (const [index, { name }] of tables.entries()) {
+		for (const row of tableData[index].results) {
+			const columns = Object.keys(row).map(quoteIdentifier).join(", ");
+			const values = Object.values(row).map(sqlValue).join(", ");
+			parts.push(`INSERT INTO ${quoteIdentifier(name)} (${columns}) VALUES (${values});`);
 		}
 	}
+	for (const { sql } of indexes) parts.push(`${sql};`);
 	return parts.join("\n") + "\n";
 }
 
 async function doBackup(env: Env): Promise<{ key: string; size: number }> {
+	if (!env.BACKUPS) throw new Error("Missing BACKUPS binding");
 	const sql = await dumpDbToSql(env);
 	const key = `backup/${beijingDay()}.sql`;
 	await env.BACKUPS.put(key, sql);
-	// 清理超过保留期的旧备份（备份键名格式 backup/YYYY-MM-DD.sql，按日期字符串比较）
 	try {
 		const cutoffDay = daysAgoDay(BACKUP_KEEP_DAYS);
 		const list = await env.BACKUPS.list({ prefix: "backup/" });
-		const keys = (list.keys || list.objects || []).map((k: any) => k.name || k.key);
-		for (const key of keys) {
-			const day = String(key).replace("backup/", "").replace(".sql", "");
-			if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day < cutoffDay) await env.BACKUPS.delete(key);
+		for (const { name } of list.keys) {
+			const day = /^backup\/(\d{4}-\d{2}-\d{2})\.sql$/.exec(name)?.[1];
+			if (day && day < cutoffDay) await env.BACKUPS.delete(name);
 		}
-	} catch {}
-	return { key, size: sql.length };
+	} catch {
+		console.error("D1 backup saved, but KV retention cleanup failed");
+	}
+	return { key, size: new TextEncoder().encode(sql).byteLength };
 }
 
 async function handleApi(request: Request, env: Env, url: URL): Promise<Response> {
@@ -682,6 +700,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 			const r = await doBackup(env);
 			return json({ ok: true, key: r.key, size: r.size, at: new Date().toISOString() });
 		} catch {
+			console.error("Manual D1 backup failed");
 			return json({ error: "备份失败" }, 500);
 		}
 	}
@@ -809,7 +828,17 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
-		if (url.pathname.startsWith("/api/")) {
+		if (url.hostname === OLD_HOST) {
+			url.protocol = "https:";
+			url.host = PRIMARY_HOST;
+			url.port = "";
+			return Response.redirect(url.href, 301);
+		}
+		if (
+			url.pathname.startsWith("/api/") &&
+			url.pathname !== "/api/allPostMeta.json" &&
+			url.pathname !== "/api/dynamic.json"
+		) {
 			try {
 				return await handleApi(request, env, url);
 			} catch (e: any) {
@@ -822,7 +851,11 @@ export default {
 	// 定时任务：每天北京时间 05:00 自动备份数据库到 KV
 	async scheduled(_event: any, env: Env, _ctx: any): Promise<void> {
 		try {
-			if (env.BACKUPS) await doBackup(env);
-		} catch {}
+			const { key, size } = await doBackup(env);
+			console.log("Scheduled D1 backup saved", { key, size });
+		} catch {
+			console.error("Scheduled D1 backup failed");
+			throw new Error("Scheduled D1 backup failed");
+		}
 	},
 };
