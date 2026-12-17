@@ -64,3 +64,23 @@ html.reader-still *, html.reader-still *::before, html.reader-still *::after {an
 .card-sections a:hover {text-decoration:underline;text-underline-offset:4px}
 .card-sections a::before {content:"§";margin-right:.25rem;opacity:.7}
 #reader-list small {display:block;opacity:.75;font-weight:400}
+
+.quick-links .desktop-author {display:none}
+@media (min-width:1024px) {
+ html[data-blog-admin] .quick-links .desktop-author {display:inline-flex;align-items:center;min-height:40px}
+ html[data-blog-admin] .quick-links .desktop-author:first-child {background:#096c63;color:white}
+ html[data-blog-admin] .quick-links .desktop-author:first-child:hover {background:#06574f}
+}
+@media (min-width:1024px) and (max-width:1499px) {
+ #top-row {max-width:min(100vw,var(--page-width))}
+ #navbar [data-dropdown] > .btn-plain {white-space:nowrap;padding-inline:.55rem;font-size:.95rem}
+ #navbar [data-dropdown] > .dropdown-trigger {padding-right:1.65rem}
+ #navbar [data-dropdown] .dropdown-arrow {right:.3rem}
+ #navbar [data-dropdown] > .btn-plain .navbar-icon {margin-right:0}
+ #navbar #search-input-desktop {width:clamp(7rem,10vw,10rem)}
+ html[data-blog-admin] .quick-links {gap:.2rem;padding-inline:.3rem}
+ html[data-blog-admin] .quick-links :is(a,button) {padding-inline:.42rem;font-size:.875rem}
+}
+@media (min-width:1024px) and (max-width:1199px) {
+ #navbar [data-dropdown] > .btn-plain .navbar-icon {display:none}
+}

@@ -8,7 +8,7 @@ import { url } from "@/utils/url-utils";
 ---
 
 <button
-	aria-label="账号"
+	aria-label="登录或注册"
 	aria-controls="auth-overlay"
 	aria-expanded="false"
 	class="btn-plain scale-animation rounded-lg h-9 w-9 md:h-11 md:w-11 active:scale-90 relative"
@@ -19,6 +19,7 @@ import { url } from "@/utils/url-utils";
 		<Icon name="material-symbols:person-rounded" class="text-[1.25rem]" />
 		<span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-(--primary)"></span>
 	</span>
+	<span id="auth-label">登录</span>
 </button>
 
 <!-- 登录/注册弹窗 -->
@@ -115,7 +116,7 @@ import { url } from "@/utils/url-utils";
 				📖 打开私人书架
 			</a>
 			<div id="author-tools" class="hidden">
-          <a class="btn-regular rounded-lg px-4 py-2" href="/manage/?new=1" data-no-swup>写作</a>
+          <a class="btn-regular rounded-lg px-4 py-2" href="/manage/?new=1" data-no-swup>写文章</a>
           <a class="btn-regular rounded-lg px-4 py-2" href="/manage/" data-no-swup>创作工作台</a>
         </div>
         <button type="button" id="auth-pwd-toggle"
@@ -144,6 +145,11 @@ import { url } from "@/utils/url-utils";
 </div>
 
 <style>
+	#auth-label { font-weight: 600; font-size: .9rem; white-space: nowrap; }
+	@media (min-width: 1024px) {
+		#auth-switch { width: auto; gap: .25rem; padding-inline: .6rem; }
+	}
+	#author-tools:not(.hidden) { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; }
 	#auth-overlay:not(.hidden) {
 		animation: auth-fade-in 0.18s ease-out;
 	}
@@ -224,27 +230,22 @@ import { url } from "@/utils/url-utils";
 			if (lm) lm.textContent = "";
 			if (rm) rm.textContent = "";
 		}
-		function showLoggedIn(user: Account) {
-			var formsBox = $("auth-forms");
-			var userBox = $("auth-user");
-			if (formsBox) formsBox.classList.add("hidden");
-			if (userBox) {
-				userBox.classList.remove("hidden");
-				userBox.classList.add("flex");
-				var e = $("auth-user-email");
-				var b = $("auth-user-badge");
-				var bk = $("auth-user-bookshelf");
-				if (e) e.textContent = user.email;
-				if (b) b.textContent = user.isAdmin ? "管理员" : "普通用户";
-				$("author-tools")?.classList.toggle("hidden", !user.isAdmin);
-		if (bk) bk.classList.toggle("hidden", !user.isAdmin);
-			}
-			var g = $("auth-icon-guest");
-			var u = $("auth-icon-user");
-			if (g && u) {
-				g.classList.add("hidden");
-				u.classList.remove("hidden");
-			}
+		function showAccount(user: Account | null) {
+			document.documentElement.toggleAttribute("data-blog-admin", !!user?.isAdmin);
+			const label = $("auth-label");
+			if (label) label.textContent = user ? "账号" : "登录";
+			$("auth-switch")?.setAttribute("aria-label", user ? "个人账号" : "登录或注册");
+			$("auth-icon-guest")?.classList.toggle("hidden", !!user);
+			$("auth-icon-user")?.classList.toggle("hidden", !user);
+			$("auth-forms")?.classList.toggle("hidden", !!user);
+			$("auth-user")?.classList.toggle("hidden", !user);
+			$("auth-user")?.classList.toggle("flex", !!user);
+			$("author-tools")?.classList.toggle("hidden", !user?.isAdmin);
+			$("auth-user-bookshelf")?.classList.toggle("hidden", !user?.isAdmin);
+			const email = $("auth-user-email");
+			const badge = $("auth-user-badge");
+			if (email) email.textContent = user?.email ?? "";
+			if (badge) badge.textContent = user?.isAdmin ? "管理员" : "普通用户";
 		}
 
 		function handleAuth(
@@ -463,26 +464,19 @@ import { url } from "@/utils/url-utils";
 			openModal();
 		});
 
-		// 初始化：查会话状态，决定按钮图标（10 分钟缓存，避免每页都请求）
-		var cached: { user: Account | null; exp: number } | null = null;
-		try {
-			cached = JSON.parse(sessionStorage.getItem(ME_CACHE) ?? "null");
-		} catch (e) {}
-		if (cached && cached.exp > Date.now() && typeof cached.user !== "undefined") {
-			if (cached.user) showLoggedIn(cached.user);
-		} else {
-			fetch("/api/auth/me")
-				.then(function (r) {
-					return r.json();
-				})
-				.then(function (d) {
-					var user = d && d.user ? d.user : null;
-					try {
-						sessionStorage.setItem(ME_CACHE, JSON.stringify({ user: user, exp: Date.now() + 600000 }));
-					} catch (e) {}
-					if (user) showLoggedIn(user);
-				})
-				.catch(function () {});
+		async function syncAccount() {
+			try {
+				const response = await fetch("/api/auth/me", { cache: "no-store" });
+				if (!response.ok) return;
+				const { user } = await response.json();
+				showAccount(user);
+				sessionStorage.setItem(ME_CACHE, JSON.stringify({ user, exp: Date.now() + 600000 }));
+			} catch { /* 下次切回标签页时重试。 */ }
 		}
+		syncAccount();
+		window.addEventListener("pageshow", event => { if (event.persisted) syncAccount(); });
+		document.addEventListener("visibilitychange", () => {
+			if (document.visibilityState === "visible") syncAccount();
+		});
 	})();
 </script>

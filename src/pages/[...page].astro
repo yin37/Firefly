@@ -40,6 +40,8 @@ const len = page.data.length;
   }
   {page.currentPage === 1 && (
     <nav class="quick-links card-base" aria-label="常用资料" data-pagefind-ignore>
+      <a class="desktop-author" href="/manage/?new=1" data-no-swup>＋ 写文章</a>
+      <a class="desktop-author" href="/manage/" data-no-swup>创作工作台</a>
       {shortcuts.links.filter(item => /^(https:\/\/|\/[^/\\])/.test(item.url)).map(item => (
         <a href={item.url} target={item.url.startsWith("https:") ? "_blank" : undefined} rel="noopener noreferrer">{item.label}</a>
       ))}

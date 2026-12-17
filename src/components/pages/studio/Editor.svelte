@@ -134,18 +134,18 @@
 	}
 </script>
 <svelte:window on:keydown={keys} on:pagehide={() => { if (dirty) save(); }} />
-<main class="editor">
+<main class="editor" class:previewing={preview}>
 	<header>
 		<button disabled={busy} on:click={leave}>← 返回</button>
 		<div class="actions">
 			<button disabled={busy} on:click={save}>存草稿</button>
-			<button disabled={busy} aria-pressed={preview} on:click={() => preview = !preview}>{preview ? "编辑" : "预览"}</button>
+			<button disabled={busy} aria-pressed={preview} on:click={() => preview = !preview}>{#if preview}<span class="desktop-mode">文章设置</span><span class="mobile-mode">编辑</span>{:else}预览{/if}</button>
 			<button class="primary" disabled={busy} on:click={review}>{article.sha && !article.draft ? "更新" : "发布"}</button>
 		</div>
 	</header>
 	<div class="row status"><small>{wordCount} 字{article.protected ? " · 密码保护" : ""}{article.hidden ? " · 仅链接" : ""}</small><small role="status">{busy ? "正在提交…" : message}</small></div>
 	{#if error}<p role="alert">{error}</p>{/if}
-	<fieldset disabled={busy} on:input={change} hidden={preview}>
+	<fieldset disabled={busy} on:input={change}>
 		<div class="writing sheet">
 			<input class="headline" aria-label="文章标题" placeholder="文章标题" bind:value={article.title} />
 			<div class="format">
@@ -175,15 +175,15 @@
 			<button on:click={() => { cover = true; image.click(); }}>上传封面</button>
 			{#if article.sha}<a target="_blank" rel="noopener" href={"/admin/?advanced=1#/collections/posts/entries/" + encodeURIComponent(article.slug)}>高级设置与权限 ↗</a>{/if}
 		</div>
+		{#if preview}
+			<div class="sheet preview" class:narrow>
+				<button on:click={() => narrow = !narrow}>{narrow ? "宽屏预览" : "手机预览"}</button>
+				<h1>{article.title}</h1>
+				<small>Markdown 排版预览{article.mdx ? " · MDX 组件以上线效果为准" : ""}</small>
+				<iframe title="正文预览" sandbox="" srcdoc={'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src \'self\' https:; style-src \'unsafe-inline\'"><style>body{font:17px/1.9 system-ui;color:#203448;overflow-wrap:anywhere;margin:0}img,video{max-width:100%}pre{overflow:auto;background:#eff5fa;padding:12px}a{color:#106c65}</style>'+html}></iframe>
+			</div>
+		{/if}
 	</fieldset>
-	{#if preview}
-		<div class="sheet preview" class:narrow>
-			<button on:click={() => narrow = !narrow}>{narrow ? "宽屏预览" : "手机预览"}</button>
-			<h1>{article.title}</h1>
-			<small>Markdown 排版预览{article.mdx ? " · MDX 组件以上线效果为准" : ""}</small>
-			<iframe title="正文预览" sandbox="" srcdoc={'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src \'self\' https:; style-src \'unsafe-inline\'"><style>body{font:17px/1.9 system-ui;color:#203448;overflow-wrap:anywhere;margin:0}img,video{max-width:100%}pre{overflow:auto;background:#eff5fa;padding:12px}a{color:#106c65}</style>'+html}></iframe>
-		</div>
-	{/if}
 </main>
 <dialog bind:this={publishDialog}>
 	<h2>确认发布《{article.title}》</h2>
