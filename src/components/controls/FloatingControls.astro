@@ -19,7 +19,7 @@ const immersiveReadingEnabled =
 ---
 
 <div class="floating-controls-container">
-  <FloatingTOC headings={headings ?? []} encrypted={encrypted} />
+  {(headings?.length || encrypted) && <FloatingTOC headings={headings ?? []} encrypted={encrypted} />}
   {immersiveReadingEnabled && (
     <>
       <ImmersiveReading />
@@ -29,6 +29,7 @@ const immersiveReadingEnabled =
   <BackToComment />
   <BackToHome />
   <BackToTop />
+  <button id="tools-toggle" type="button" aria-label="展开阅读工具" aria-expanded="false">•••</button>
 </div>
 
 <style>

@@ -224,6 +224,7 @@ const adminEditUrl = `${url("/admin/")}#/collections/posts/entries/${removeFileE
   >
     <div
       id="post-container"
+        data-public-title={!effectivePassword && !entry.data.hidden && !entry.data.draft ? entry.data.title : undefined}
       class:list={[
         "card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full ",
         {},
@@ -378,7 +379,7 @@ const adminEditUrl = `${url("/admin/")}#/collections/posts/entries/${removeFileE
       }
 
       {
-        seriesData && (
+        seriesData && seriesData.posts.length > 1 && (
           <SeriesNav
             seriesName={seriesData.seriesName}
             posts={seriesData.posts}
@@ -405,6 +406,11 @@ const adminEditUrl = `${url("/admin/")}#/collections/posts/entries/${removeFileE
 
       {effectivePassword ? (
         <EncryptedPost password={effectivePassword} slug={entry.id} hint={entry.data.passwordHint}>
+          {!effectivePassword && <div class="reader-actions" data-article-tools data-pagefind-ignore>
+            <button data-save={Astro.url.pathname} data-label={entry.data.title}>收藏</button>
+            <button data-panel="history">最近阅读</button>
+            <button data-panel="settings">阅读设置</button>
+          </div>}
           <Markdown class="mb-6 markdown-content onload-animation">
             <Content />
           </Markdown>
@@ -495,6 +501,11 @@ const adminEditUrl = `${url("/admin/")}#/collections/posts/entries/${removeFileE
         </EncryptedPost>
       ) : (
         <>
+          {!effectivePassword && <div class="reader-actions" data-article-tools data-pagefind-ignore>
+            <button data-save={Astro.url.pathname} data-label={entry.data.title}>收藏</button>
+            <button data-panel="history">最近阅读</button>
+            <button data-panel="settings">阅读设置</button>
+          </div>}
           <Markdown class="mb-6 markdown-content onload-animation">
             <Content />
           </Markdown>
@@ -725,7 +736,7 @@ const adminEditUrl = `${url("/admin/")}#/collections/posts/entries/${removeFileE
   }
 
   {
-    (siteConfig.post.relatedPosts || siteConfig.post.randomPosts) && (
+    ((siteConfig.post.relatedPosts && relatedPosts.length > 0) || siteConfig.post.randomPosts) && (
       <RecommendedPost
         relatedPosts={relatedPosts}
         currentPostId={entry.id}

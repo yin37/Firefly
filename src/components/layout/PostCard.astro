@@ -31,6 +31,7 @@ const {
 	title,
 	url,
 	published,
+	updated,
 	tags,
 	category,
 	image,
@@ -96,7 +97,12 @@ const hiddenTags = tagList.slice(bottomTags.length);
 const hiddenTagCount = hiddenTags.length;
 
 const { remarkPluginFrontmatter } = await render(entry);
-const descriptionText = description || remarkPluginFrontmatter.excerpt || "";
+const descriptionText = description || (remarkPluginFrontmatter.excerpt || "")
+	.replace(/https?:\/\/\S+/g, "").replace(/[#*\[\]_]/g, "").trim();
+const videoCount = entry.body?.match(/bilibili\.com\/video\/BV/g)?.length ?? 0;
+const sheetCount = entry.body?.match(/(?:kdocs\.cn|docs\.qq\.com)\//g)?.length ?? 0;
+const imageCount = entry.body?.match(/!\[[^\]]*\]\(/g)?.length ?? 0;
+const resources = password ? "" : [videoCount && videoCount + " 个视频", sheetCount && sheetCount + " 份表格", imageCount && imageCount + " 张图"].filter(Boolean).join(" · ");
 const words = remarkPluginFrontmatter.words;
 const minutes = remarkPluginFrontmatter.minutes;
 ---
@@ -152,16 +158,21 @@ const minutes = remarkPluginFrontmatter.minutes;
       showTags={showTagsInMeta}
       maxTags={metaTagCount > 0 ? metaTagCount : undefined}
       showNoTags={true}
-      hideUpdateDate={true}
+      updated={updated}
       category={category || undefined}
       pinned={pinned}
       words={words}
       minutes={minutes}
-      showWords={metaShowWords}
-      showReadingTime={metaShowReadingTime}
+      showWords={!resources && metaShowWords}
+      showReadingTime={!resources && metaShowReadingTime}
       className="mb-4 post-meta card-header-meta"
     />
 
+    <div class="reader-actions" data-pagefind-ignore>
+      {resources && <span>{resources}</span>}
+      {!password && <button data-save={url} data-label={title}>收藏</button>}
+      <span data-read={url}></span>
+    </div>
     <!-- description -->
     <div
       class:list={[

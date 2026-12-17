@@ -1,5 +1,6 @@
 ---
 import type { GetStaticPaths } from "astro";
+import shortcuts from "@/config/shortcuts.json";
 import Pagination from "@/components/common/Pagination.astro";
 import PostPage from "@/components/layout/PostPage.astro";
 import { siteConfig } from "@/config";
@@ -37,6 +38,16 @@ const len = page.data.length;
       </div>
     )
   }
+  {page.currentPage === 1 && (
+    <nav class="quick-links card-base" aria-label="常用资料" data-pagefind-ignore>
+      {shortcuts.links.filter(item => /^(https:\/\/|\/[^/\\])/.test(item.url)).map(item => (
+        <a href={item.url} target={item.url.startsWith("https:") ? "_blank" : undefined} rel="noopener noreferrer">{item.label}</a>
+      ))}
+      <button data-panel="saved">我的收藏</button>
+      <button data-panel="history">最近阅读</button>
+      <button data-panel="settings" aria-label="阅读与外观设置" title="阅读与外观设置">⚙</button>
+    </nav>
+  )}
   <PostPage page={page} />
   {
     page.total > page.size && (

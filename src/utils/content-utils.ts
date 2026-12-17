@@ -289,7 +289,7 @@ export async function getRelatedPosts(
 
 	// 排除自身和加密文章
 	const candidates = allPosts.filter(
-		(p) => p.id !== currentPost.id && !p.data.password,
+		(p) => p.id !== currentPost.id && !p.data.password && !p.data.deleted && !p.data.hidden && !p.data.draft,
 	);
 
 	const currentTags = new Set(currentPost.data.tags || []);
@@ -321,45 +321,15 @@ export async function getRelatedPosts(
 				? 10
 				: 0;
 
-		const totalScore =
-			tagMatchScore + titleSimilarityScore + timeFreshnessScore + categoryBonus;
-
-		return {
-			post,
-			totalScore,
-			tagMatchScore,
-			timeFreshnessScore,
-			categoryBonus,
-		};
+		const sameSeries = Boolean(currentPost.data.series && currentPost.data.series === post.data.series);
+		const priority = sameSeries ? 3 : categoryBonus ? 2 : tagMatchScore > 0 ? 1 : 0;
+		const score = tagMatchScore + titleSimilarityScore + timeFreshnessScore;
+		return { post, priority, score };
 	});
 
-	// 按总分降序排列
-	scored.sort((a, b) => b.totalScore - a.totalScore);
-
-	// 优先取有标签匹配的
-	const withTagMatch = scored.filter((s) => s.tagMatchScore > 0);
-	const withoutTagMatch = scored.filter((s) => s.tagMatchScore === 0);
-
-	const result: PostForList[] = [];
-
-	for (const s of withTagMatch) {
-		if (result.length >= maxCount) break;
-		result.push({ id: s.post.id, data: s.post.data });
-	}
-
-	// 不足时从剩余候选中按 timeFreshnessScore + categoryBonus 降序补充
-	if (result.length < maxCount) {
-		withoutTagMatch.sort(
-			(a, b) =>
-				b.timeFreshnessScore +
-				b.categoryBonus -
-				(a.timeFreshnessScore + a.categoryBonus),
-		);
-		for (const s of withoutTagMatch) {
-			if (result.length >= maxCount) break;
-			result.push({ id: s.post.id, data: s.post.data });
-		}
-	}
-
-	return result;
+	return scored
+		.filter(({ priority }) => priority > 0)
+		.sort((a, b) => b.priority - a.priority || b.score - a.score)
+		.slice(0, maxCount)
+		.map(({ post }) => ({ id: post.id, data: post.data }));
 }

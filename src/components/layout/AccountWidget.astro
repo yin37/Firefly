@@ -114,7 +114,11 @@ import { url } from "@/utils/url-utils";
 			>
 				📖 打开私人书架
 			</a>
-			<button type="button" id="auth-pwd-toggle"
+			<div id="author-tools" class="hidden">
+          <a class="btn-regular rounded-lg px-4 py-2" href="/admin/#/collections/posts/new" data-no-swup>写作</a>
+          <a class="btn-regular rounded-lg px-4 py-2" href="/manage/">管理</a>
+        </div>
+        <button type="button" id="auth-pwd-toggle"
 				class="w-full py-2 rounded-lg text-sm font-medium bg-black/5 dark:bg-white/10 text-black/70 dark:text-white/70 hover:opacity-85 active:scale-[0.98] transition-all">
 				修改密码
 			</button>
@@ -232,7 +236,8 @@ import { url } from "@/utils/url-utils";
 				var bk = $("auth-user-bookshelf");
 				if (e) e.textContent = user.email;
 				if (b) b.textContent = user.isAdmin ? "管理员" : "普通用户";
-				if (bk) bk.classList.toggle("hidden", !user.isAdmin);
+				$("author-tools")?.classList.toggle("hidden", !user.isAdmin);
+		if (bk) bk.classList.toggle("hidden", !user.isAdmin);
 			}
 			var g = $("auth-icon-guest");
 			var u = $("auth-icon-user");

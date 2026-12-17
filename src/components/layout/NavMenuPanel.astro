@@ -81,7 +81,12 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
                     )}
                 </div>
             ))}
-        </nav>
+        <div class="mobile-extras">
+        <button data-panel="saved">我的收藏</button><button data-panel="history">最近阅读</button>
+        <button data-panel="settings">阅读设置</button><button data-trigger="scheme-switch">主题模式</button>
+        <button data-trigger="bg-player-toggle">背景播放</button><button data-trigger="auth-switch">个人账户</button>
+      </div>
+    </nav>
     </aside>
 </div>
 

@@ -124,6 +124,8 @@ const managerConfigStr = JSON.stringify({
     if (config.playMode === 'random') state.playMode = 2;
     else if (config.playMode === 'one') state.playMode = 1;
     else state.playMode = 0;
+    var savedMode = localStorage.getItem('music-player-mode');
+    if (savedMode && /^[012]$/.test(savedMode)) state.playMode = Number(savedMode);
 
     // ── Event helpers ────────────────────────────────────────
     function emit(name, detail) {
@@ -233,6 +235,7 @@ const managerConfigStr = JSON.stringify({
         if (index < 0 || index >= state.playlist.length) return;
         state.currentIndex = index;
         var track = state.playlist[index];
+        localStorage.setItem('music-player-track', track.url);
         var ver = ++loadVersion;
 
         if (errorSkipTimeout) {
@@ -308,6 +311,7 @@ const managerConfigStr = JSON.stringify({
 
     function setPlayMode(mode) {
         state.playMode = mode;
+        localStorage.setItem('music-player-mode', String(mode));
         emit('fm:mode', { playMode: mode });
     }
 
@@ -417,8 +421,9 @@ const managerConfigStr = JSON.stringify({
                 // Apply volume
                 audio.volume = state.volume;
 
-                var startIndex = 0;
-                if (state.playMode === 2) {
+                var lastTrack = localStorage.getItem('music-player-track');
+                var startIndex = state.playlist.findIndex(function(track) { return track.url === lastTrack; });
+                if (startIndex < 0 && state.playMode === 2) {
                     startIndex = Math.floor(Math.random() * state.playlist.length);
                 }
 
@@ -431,7 +436,7 @@ const managerConfigStr = JSON.stringify({
                     isMuted: state.isMuted
                 });
 
-                loadTrack(startIndex, false);
+                loadTrack(Math.max(startIndex, 0), false);
             } else {
                 state.initialized = true;
                 emit('fm:init', {

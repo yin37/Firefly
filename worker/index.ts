@@ -522,6 +522,42 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 		return json({ posts });
 	}
 
+	// 只恢复正文，保留当前可见性、密码、作者和其他 frontmatter。
+	if (path === "/api/admin/revisions" && method === "POST") {
+		const user = await getSessionUser(env, request);
+		if (!user?.isAdmin) return json({ error: "仅管理员可以查看历史" }, 403);
+		const { token, repo, branch } = ghEnv(env);
+		if (!token) return json({ error: "版本服务暂不可用" }, 503);
+		const input = await request.json<{ slug: string; revision?: string; restore?: string }>().catch(() => null);
+		if (!input || typeof input.slug !== "string" || !input.slug || /(^\/|\.\.|\\)/.test(input.slug)) return json({ error: "文章路径无效" }, 400);
+		const file = await findPostFile(env, input.slug);
+		if (!file) return json({ error: "找不到文章" }, 404);
+		const base = "https://api.github.com/repos/" + repo;
+		const query = new URLSearchParams({ path: file.path, sha: branch, per_page: "30" });
+		const history = await fetch(base + "/commits?" + query, { headers: ghHeaders(token) });
+		if (!history.ok) return json({ error: "读取版本列表失败" }, 502);
+		const commits = await history.json<Array<{ sha: string; commit: { author: { date: string } } }>>();
+		const versions = commits.map(item => ({ id: item.sha, date: item.commit.author.date }));
+		if (!input.revision) return json({ versions });
+		if (!versions.some(item => item.id === input.revision)) return json({ error: "请刷新版本列表" }, 409);
+		const endpoint = base + "/contents/" + encPath(file.path);
+		const old = await fetch(endpoint + "?ref=" + input.revision, { headers: ghHeaders(token, true) });
+		if (!old.ok) return json({ error: "该版本没有可恢复的正文" }, 404);
+		const previous = splitFrontmatter((await old.text()).replace(/\r\n/g, "\n"));
+		if (!previous.fm) return json({ error: "旧版文章格式不受支持" }, 422);
+		if (!input.restore) return json({ body: previous.body, current: file.sha });
+		if (input.restore !== file.sha) return json({ error: "文章有更新，请重新预览" }, 409);
+		const current = await fetchPostRaw(env, file.path);
+		const fm = current && splitFrontmatter(current.replace(/\r\n/g, "\n")).fm;
+		if (!fm) return json({ error: "无法保留当前文章属性" }, 422);
+		const saved = await fetch(endpoint, {
+			method: "PUT", headers: ghHeaders(token),
+			body: JSON.stringify({ branch, sha: file.sha, message: "恢复文章正文 " + input.slug + " @" + input.revision.slice(0, 8),
+				content: utf8ToBase64("---\n" + fm + "\n---\n" + previous.body) }),
+		});
+		return saved.ok ? json({ ok: true }) : json({ error: "保存失败，请刷新后重试" }, saved.status === 409 ? 409 : 502);
+	}
+
 	// ---- 隐藏 / 恢复文章（软删除，管理员或发布者本人） ----
 	if (path === "/api/admin/set-deleted" && method === "POST") {
 		const user = await getSessionUser(env, request);

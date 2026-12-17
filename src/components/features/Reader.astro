@@ -1,0 +1,21 @@
+<dialog id="reader-panel" aria-labelledby="reader-heading" data-pagefind-ignore>
+  <header><strong id="reader-heading"></strong><form method="dialog"><button aria-label="关闭">关闭</button></form></header>
+  <section id="reader-list"></section>
+  <form id="reader-settings" hidden>
+    <label>字号<select name="size"><option>16</option><option selected>18</option><option>20</option><option>22</option></select></label>
+    <label>行距<select name="spacing"><option value="1.6">紧凑</option><option value="1.9" selected>标准</option><option value="2.2">宽松</option></select></label>
+    <label>正文宽度<select name="width"><option value="32rem">窄</option><option value="44rem" selected>标准</option><option value="100%">宽</option></select></label>
+    <label>壁纸亮度<input name="brightness" type="range" min="45" max="110" value="100" /></label>
+    <label>卡片不透明度<input name="opacity" type="range" min="75" max="100" value="100" /></label>
+    <label>护眼底色<input type="checkbox" name="paper" /></label>
+    <label>隐藏侧栏<input type="checkbox" name="wide" /></label>
+    <label>收起壁纸<input type="checkbox" name="plain" /></label>
+    <label>减少动画<input type="checkbox" name="still" /></label>
+    <label>收起视频后恢复音乐<input type="checkbox" name="resume" checked /></label>
+    <label>记录浏览历史<input type="checkbox" name="track" checked /></label>
+    <button type="reset">恢复默认</button>
+  </form>
+</dialog>
+<script>
+  import "@/utils/reader";
+</script>

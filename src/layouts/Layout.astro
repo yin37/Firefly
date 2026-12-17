@@ -38,6 +38,8 @@ import { buildSiteGraph, toAbsoluteUrl } from "@/utils/schema-utils";
 import { url } from "@/utils/url-utils";
 
 import "@/styles/main.css";
+import "@/styles/reader.css";
+import Reader from "@/components/features/Reader.astro";
 import "@/styles/immersive-reading.css";
 import "@/styles/variables.styl";
 import "@rehype-callouts-theme";
@@ -524,7 +526,8 @@ const siteLogo = await getSiteLogo();
 
     <!-- GitHub 卡片客户端实时补全（forks/stars） -->
     <GithubCardManager />
-  </body>
+    <Reader />
+</body>
 </html>
 
 

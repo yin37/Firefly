@@ -19,7 +19,9 @@ collections:
     extension: md
     format: frontmatter
     editor:
-      preview: false
+      preview: true
+    bulk_edit: true
+    preview_path: "posts/{{slug}}/"
     sortable_fields: [title, published]
     summary: "{{title}} - {{published}}"
     fields:
@@ -33,7 +35,13 @@ collections:
         date_format: "YYYY-MM-DD"
         time_format: false
         default: "{{now}}"
-      - label: 简介
+      - label: 最后更新
+        name: updated
+        widget: datetime
+        format: "YYYY-MM-DD"
+        time_format: false
+        required: false
+      - label: 简介（留空自动提取）
         name: description
         widget: string
         required: false
@@ -89,10 +97,29 @@ collections:
       - label: 正文
         name: body
         widget: markdown
+        media_library:
+          config:
+            transformations:
+              jpeg: { format: webp, quality: 86, width: 1600 }
+              png: { format: webp, quality: 90, width: 1600 }
 
   - name: settings
     label: 站点设置
     files:
+      - name: shortcuts
+        label: 首页快捷入口
+        file: src/config/shortcuts.json
+        format: json
+        fields:
+          - label: 常用资料
+            name: links
+            widget: list
+            fields:
+              - { name: label, label: 名称, widget: string }
+              - name: url
+                label: 站内路径或 HTTPS 链接
+                widget: string
+                pattern: ["^(https://|/)", "请使用站内路径或 HTTPS 链接"]
       - name: profile
         label: 个人信息
         file: src/config/profile.json

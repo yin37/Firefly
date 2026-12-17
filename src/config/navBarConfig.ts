@@ -11,125 +11,22 @@ import {
 // ============================================================================
 const getDynamicNavBarConfig = (): NavBarConfig => {
 	// 基础导航栏链接
-	const links: NavBarLink[] = [];
-
-	// 主页
-	links.push(LinkPresets.Home);
-
-	// 写作后台：直达后台新建文章页
-	links.push({
-		name: "写作",
-		url: "/admin/#/collections/posts/new",
-		icon: "material-symbols:edit",
-	});
-
-	// 文章及其子菜单
-	links.push({
-		name: "文章",
-		url: "#",
-		icon: "material-symbols:article",
-		children: [
-			// 归档
-			LinkPresets.Archive,
-
-			// 分类
-			LinkPresets.Categories,
-
-			// 标签
-			LinkPresets.Tags,
-
-			// 系列
-			LinkPresets.Series,
-		],
-	});
-
-	//社交及其子菜单
-	links.push({
-		name: "社交",
-		url: "#",
-		icon: "material-symbols:group",
-		children: [
-			// 友链
-			LinkPresets.Friends,
-
-			// 留言
-			LinkPresets.Guestbook,
-		],
-	});
-
-	// 我的及其子菜单
-	links.push({
-		name: "我的",
-		url: "#",
-		icon: "material-symbols:person",
-		children: [
-			// 私人书架：仅自己可见的文章清单
-			{
-				name: "私人书架",
-				url: "/private/",
-				icon: "material-symbols:auto-stories",
-			},
-
-			// 动态
-			LinkPresets.Dynamic,
-
-			// 相册
-			LinkPresets.Gallery,
-
-			// 管理页（数据仪表盘 + 本地管理后台入口，仅站长登录后可见内容）
-			{
-				name: "管理",
-				url: "/manage/",
-				icon: "material-symbols:manage-accounts",
-			},
-		],
-	});
-
-	// 关于及其子菜单
-	links.push({
-		name: "关于",
-		url: "#",
-		icon: "material-symbols:info",
-		children: [
-			// 打赏入口已按站长要求移除（siteConfig.pages.sponsor = false）
-			// LinkPresets.Sponsor,
-
-			// 关于页面
-			LinkPresets.About,
-		],
-	});
-
-	// 自定义导航栏链接
-	links.push({
-		name: "链接",
-		url: "#",
-		icon: "material-symbols:link",
-		// 子菜单（Gitee、QQ交流群已按站长要求移除；GitHub 指向站长自己的仓库）
-		children: [
-			{
-				name: "GitHub",
-				url: "https://github.com/yin37/Firefly",
-				external: true,
-				icon: "fa7-brands:github",
-			},
-			{
-				name: "Firefly文档",
-				url: "https://docs-firefly.cuteleaf.cn",
-				external: true,
-				icon: "material-symbols:docs",
-			},
-		],
-	});
-
-	// 文档链接
-	// links.push({
-	// 	name: "文档",
-	// 	url: "https://docs-firefly.cuteleaf.cn",
-	// 	external: true,
-	// 	icon: "material-symbols:docs",
-	// });
-
-	return { links } as NavBarConfig;
+	const links: NavBarLink[] = [
+		LinkPresets.Home,
+		{
+			name: "文章", url: "#", icon: "material-symbols:article",
+			children: [LinkPresets.Archive, LinkPresets.Categories, LinkPresets.Tags, LinkPresets.Series],
+		},
+		{ name: "学习", url: "/archive/?category=学习", icon: "material-symbols:auto-stories" },
+		{ name: "游戏", url: "/archive/?category=阴阳师", icon: "material-symbols:layers" },
+		LinkPresets.Gallery,
+		{
+			name: "互动", url: "#", icon: "material-symbols:group",
+			children: [LinkPresets.Guestbook, LinkPresets.Friends, LinkPresets.Dynamic],
+		},
+		LinkPresets.About,
+	];
+	return { links };
 };
 
 // 导航搜索配置
@@ -143,7 +40,7 @@ export const navBarSearchConfig: NavBarSearchConfig = {
 // ============================================================================
 export const LinkPresets: Record<string, NavBarLink> = {
 	Home: {
-		name: "主页",
+		name: "首页",
 		url: "/",
 		icon: "material-symbols:home",
 	},

@@ -56,6 +56,7 @@ const handleDesktopFocus = (event: FocusEvent): void => {
 	)
 		return;
 
+	document.getElementById("search-panel")?.classList.remove("float-panel-closed");
 	search(keywordDesktop, true);
 };
 
@@ -85,10 +86,33 @@ const cancelPendingSearch = (): void => {
 	isSearching = false;
 };
 
+let recent: string[] = [];
+function saveTerms(terms: string[]) {
+	recent = terms;
+	try { localStorage.setItem("yin:search", JSON.stringify(terms)); } catch {}
+}
+function suggest(term: string) {
+	if (document.getElementById("search-input-desktop")?.offsetWidth) keywordDesktop = term;
+	else keywordMobile = term;
+}
+function shortcut(event: KeyboardEvent) {
+	if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+	event.preventDefault();
+	const input = document.getElementById("search-input-desktop");
+	if (input?.offsetWidth) input.focus();
+	else {
+		requestPagefind();
+		document.getElementById("search-panel")?.classList.remove("float-panel-closed");
+		requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#search-panel input")?.focus());
+	}
+}
 const handleResultClick = (event: Event, url: string): void => {
 	event.preventDefault();
+	const term = (keywordDesktop || keywordMobile).trim();
+	if (term) saveTerms([term, ...recent.filter(value => value !== term)].slice(0, 5));
 	closeSearchPanel();
-	navigateToPage(url);
+	if (url.includes("#")) location.assign(url);
+	else navigateToPage(url);
 };
 
 // --- Core Search Logic ---
@@ -110,7 +134,7 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 			let searchResults: SearchResult[] = [];
 
 			if (import.meta.env.PROD && window.pagefind) {
-				const response = await window.pagefind.search(keyword);
+				const response = await window.pagefind.search(keyword.trim().replace(/^教资$/, "教师资格证"));
 				searchResults = await Promise.all(
 					response.results.map((item) => item.data()),
 				);
@@ -120,7 +144,11 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 
 			if (requestId !== searchRequestId) return;
 
-			result = searchResults;
+			result = searchResults.map(item => {
+				const section = item.sub_results?.find(part => part.url.includes("#") && part.title?.includes(keyword.trim()))
+					?? item.sub_results?.find(part => part.url.includes("#") && part.excerpt.includes("<mark>"));
+				return section ? { ...item, url: section.url, excerpt: section.excerpt, meta: { title: item.meta.title + " · " + section.title } } : item;
+			}).sort((a,b) => Number(b.url.startsWith("/posts/")) - Number(a.url.startsWith("/posts/")));
 			setPanelVisibility(true, isDesktop);
 		} catch (error) {
 			if (requestId !== searchRequestId) return;
@@ -138,6 +166,8 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 
 // --- Initialization onMount ---
 onMount(() => {
+	try { recent = JSON.parse(localStorage.getItem("yin:search") || "[]"); } catch {}
+	document.addEventListener("keydown", shortcut);
 	const initializePagefind = () => {
 		initialized = true;
 		if (keywordDesktop) search(keywordDesktop, true);
@@ -167,6 +197,7 @@ onMount(() => {
 
 	return () => {
 		panel?.removeEventListener(FLOATING_PANEL_CLOSE_EVENT, cancelPendingSearch);
+		document.removeEventListener("keydown", shortcut);
 		document.removeEventListener("pagefindready", initializePagefind);
 		document.removeEventListener("pagefindloaderror", initializePagefind);
 		cancelPendingSearch();
@@ -223,7 +254,14 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
     </div>
 
     <!-- search results -->
-    {#if isSearching}
+    {#if !(keywordDesktop || keywordMobile).trim()}
+      {#if recent.length}
+        <div class="text-75 px-3 pt-2">最近搜索 <button class="text-sm ml-2" on:click={() => saveTerms([])}>清空</button></div>
+        <div class="reader-actions px-3">{#each recent as term}<button on:click={() => suggest(term)}>{term}</button>{/each}</div>
+      {/if}
+      <div class="text-75 px-3 pt-2">常用搜索</div>
+      <div class="reader-actions px-3">{#each ["科目一", "科目二", "科目三", "阵容码", "禅吞"] as term}<button on:click={() => suggest(term)}>{term}</button>{/each}</div>
+    {:else if isSearching || !initialized}
         <div class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
             {i18n(I18nKey.searchLoading)}
         </div>
@@ -234,7 +272,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
                class="transition first-of-type:mt-2 lg:first-of-type:mt-0 group block
            rounded-xl text-lg px-3 py-2 hover:bg-(--btn-plain-bg-hover) active:bg-(--btn-plain-bg-active)">
                 <div class="transition text-90 inline-flex font-bold group-hover:text-(--primary)">
-                    {@html item.meta.title}
+                    {item.meta.title}
                     <Icon icon="fa7-solid:chevron-right"
                           class="transition text-[0.75rem] translate-x-1 my-auto text-(--primary)"></Icon>
                 </div>
