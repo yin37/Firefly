@@ -17,7 +17,7 @@ interface Env {
 }
 
 const OLD_HOST = "blog.xiaoyin.ccwu.cc";
-const PRIMARY_HOST = "blog.yin37.dpdns.org";
+const PRIMARY_HOST = "firefly.2896068923.workers.dev";
 const COOKIE = "ff_session";
 const SESSION_DAYS = 30;
 const ITERATIONS = 100000;

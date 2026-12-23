@@ -6,7 +6,7 @@ backend:
   auth_endpoint: /auth
 media_folder: /public/images
 public_folder: /images
-site_url: https://blog.yin37.dpdns.org
+site_url: https://firefly.2896068923.workers.dev
 locale: zh_CN
 
 collections:
