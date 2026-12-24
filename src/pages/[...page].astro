@@ -62,6 +62,22 @@ const len = page.data.length;
   }
 </MainGridLayout>
 
+<script is:inline>
+  // 旧入口曾永久跳转到其他域名。仅在修复链接中重新请求首页，替换浏览器缓存的 301。
+  if (location.pathname === "/" && location.search === "?open=blog") {
+    const entry = location.href;
+    fetch("/", { cache: "reload", redirect: "error" })
+      .then(async (response) => {
+        if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) return;
+        await response.text();
+        if (location.href === entry) history.replaceState(history.state, "", "/" + location.hash);
+      })
+      .catch(() => {
+        // 网络中断时保留当前页面和可重试的入口。
+      });
+  }
+</script>
+
 <script>
   // 响应式分页处理脚本
   document.addEventListener("DOMContentLoaded", function () {
