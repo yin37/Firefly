@@ -16,8 +16,9 @@ interface Env {
 	GITHUB_BRANCH?: string;
 }
 
-const OLD_HOST = "blog.xiaoyin.ccwu.cc";
+const ALTERNATE_HOST = "blog.xiaoyin.ccwu.cc";
 const PRIMARY_HOST = "firefly.2896068923.workers.dev";
+const LINK_DOCUMENTS = new Set(["text/html", "application/xml", "text/xml", "application/rss+xml"]);
 const COOKIE = "ff_session";
 const SESSION_DAYS = 30;
 const ITERATIONS = 100000;
@@ -969,12 +970,6 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
-		if (url.hostname === OLD_HOST) {
-			url.protocol = "https:";
-			url.host = PRIMARY_HOST;
-			url.port = "";
-			return Response.redirect(url.href, 301);
-		}
 		if (
 			url.pathname.startsWith("/api/") &&
 			url.pathname !== "/api/allPostMeta.json" &&
@@ -990,7 +985,25 @@ export default {
 				return json({ error: "服务器错误" }, 500);
 			}
 		}
-		return env.ASSETS.fetch(request);
+		const response = await env.ASSETS.fetch(request);
+		if (url.hostname !== ALTERNATE_HOST || !response.body || response.status !== 200) {
+			return response;
+		}
+
+		// 备用入口的文章、分享卡片和订阅使用当前可访问的域名。
+		const type = response.headers.get("content-type")?.split(";")[0] ?? "";
+		if (!LINK_DOCUMENTS.has(type) && url.pathname !== "/admin/config.yml") {
+			return response;
+		}
+		const body = (await response.text()).replaceAll(
+			`https://${PRIMARY_HOST}`,
+			`https://${ALTERNATE_HOST}`,
+		);
+		const headers = new Headers(response.headers);
+		for (const key of ["Content-Length", "Content-Encoding", "ETag", "Last-Modified"]) {
+			headers.delete(key);
+		}
+		return new Response(body, { headers });
 	},
 
 	// 定时任务：每天北京时间 05:00 自动备份数据库到 KV
