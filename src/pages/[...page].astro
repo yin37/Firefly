@@ -64,7 +64,7 @@ const len = page.data.length;
 
 <script is:inline>
   // 旧入口曾永久跳转到其他域名。仅在修复链接中重新请求首页，替换浏览器缓存的 301。
-  if (location.pathname === "/" && location.search === "?open=blog") {
+  if (location.pathname === "/" && ["?repair=home", "?open=blog"].includes(location.search)) {
     const entry = location.href;
     fetch("/", { cache: "reload", redirect: "error" })
       .then(async (response) => {

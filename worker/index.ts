@@ -3,7 +3,7 @@ import { parseDocument, isMap } from "yaml";
 // 博客账号系统 API：邮箱注册 / 登录 / 会话 / 私人内容解锁
 // - 数据存 D1 (firefly-users)
 // - 管理员 = 邮箱在 ADMIN_EMAILS 名单中（wrangler.jsonc vars）
-// - 旧域重定向到主域，/api/* 由 Worker 处理，其余交给静态资源
+// - 两个入口独立访问，/api/* 由 Worker 处理，其余交给静态资源
 
 interface Env {
 	DB: any;
@@ -1002,6 +1002,11 @@ export default {
 		const headers = new Headers(response.headers);
 		for (const key of ["Content-Length", "Content-Encoding", "ETag", "Last-Modified"]) {
 			headers.delete(key);
+		}
+		// 旧版曾对整个域名返回 301。只在手动修复入口清除 HTTP 缓存，保留登录和草稿。
+		if (url.pathname === "/" && (url.search === "?repair=home" || url.search === "?open=blog")) {
+			headers.set("Clear-Site-Data", '"cache"');
+			headers.set("Cache-Control", "no-store");
 		}
 		return new Response(body, { headers });
 	},
