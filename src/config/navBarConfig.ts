@@ -18,6 +18,7 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 			children: [LinkPresets.Archive, LinkPresets.Categories, LinkPresets.Tags, LinkPresets.Series],
 		},
 		{ name: "学习", url: "/archive/?category=学习", icon: "material-symbols:auto-stories" },
+		{ name: "项目", url: "/projects/", icon: "material-symbols:layers" },
 		{ name: "游戏", url: "/archive/?category=阴阳师", icon: "material-symbols:layers" },
 		LinkPresets.Gallery,
 		{

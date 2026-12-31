@@ -1,0 +1,79 @@
+---
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+
+type ProjectLink = { label: string; href: string };
+type Project = { title: string; meta: string; desc: string; links: ProjectLink[] };
+
+const title = "项目与作品";
+const description = "梁中文做过的项目与作品：山川云途野外实习教学系统、小音的博客、paperref、从卷积到 ViT。";
+
+const projects: Project[] = [
+	{
+		title: "山川云途 · 丹霞山野外实习教学系统",
+		meta: "团队项目 · 微信小程序 + Spring Boot + Vue3/Cesium · 2025.03 – 至今",
+		desc: "面向《自然地理学》野外实习的教学系统：路线导览、打卡考勤、实景笔记、师生位置共享。我负责小程序端，独立完成 29 个业务页面；系统已用于学院实习教学，两届学生数百人使用。获广东省大学生计算机设计大赛省部级三等奖（团队第 2）。",
+		links: [],
+	},
+	{
+		title: "小音的博客",
+		meta: "个人项目 · Astro + Cloudflare Workers + D1 · 2025.10 – 至今",
+		desc: "自己的技术博客：Firefly 主题 + Pagefind 全文搜索；Workers + D1 做了会员与权限分层，Sveltia 后台配独立 OAuth Worker；已解决 workers.dev 域名在国内的 DNS 污染问题。",
+		links: [
+			{ label: "访问博客", href: "https://blog.xiaoyin.ccwu.cc" },
+		],
+	},
+	{
+		title: "paperref",
+		meta: "开源工具 · Python CLI · 2026.12",
+		desc: "核验 Markdown 论文参考文献：悬空 / 列而未用 / 缺号，引用上下文对照表（每处引用前 26 字），Crossref DOI 题录比对（题名 / 年份 / 卷 / 页）。起因是自己论文质检时抓到 3 处引用编号指错条目。零依赖，Python ≥ 3.9。",
+		links: [
+			{ label: "GitHub", href: "https://github.com/yin37/paperref" },
+			{ label: "Release v0.1.0", href: "https://github.com/yin37/paperref/releases/tag/v0.1.0" },
+		],
+	},
+	{
+		title: "从卷积到 ViT：图像表征学习的范式更替",
+		meta: "课程论文（博客版）· 2026.12",
+		desc: "综述性文章：卷积网络把局部性、平移等变性等先验写进架构，ViT 把它们拆掉、改用数据规模与训练策略补回；也讨论了标注稀缺的遥感影像里，把先验装回架构反而更划算。31 条参考文献。",
+		links: [
+			{ label: "阅读", href: "https://blog.xiaoyin.ccwu.cc/posts/从卷积到vit-图像表征学习的范式更替/" },
+		],
+	},
+];
+---
+
+<MainGridLayout title={title} description={description}>
+	<div class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
+		<div class="card-base z-10 px-9 py-6 relative w-full">
+			<div class="flex items-center gap-3 mb-4">
+				<div class="h-8 w-8 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70">
+					<Icon name="material-symbols:layers" class="text-[1.5rem]" />
+				</div>
+				<h1 class="text-3xl font-bold text-neutral-900 dark:text-neutral-100">{title}</h1>
+			</div>
+			<p class="text-neutral-600 dark:text-neutral-300 mb-6 text-sm">{description}</p>
+
+			<div class="grid gap-4 md:grid-cols-2">
+				{
+					projects.map((p) => (
+						<article class="rounded-xl border border-black/10 dark:border-white/10 p-5 flex flex-col">
+							<h2 class="text-lg font-bold text-neutral-900 dark:text-neutral-100 mb-1">{p.title}</h2>
+							<p class="text-xs text-neutral-500 dark:text-neutral-400 mb-3">{p.meta}</p>
+							<p class="text-sm text-neutral-700 dark:text-neutral-200 leading-relaxed flex-1">{p.desc}</p>
+							{p.links.length > 0 && (
+								<div class="flex flex-wrap gap-x-4 gap-y-1 text-sm mt-3 pt-2 border-t border-black/5 dark:border-white/10">
+									{p.links.map((l) => (
+										<a href={l.href} target="_blank" rel="noopener noreferrer" class="text-(--primary) hover:underline">
+											{l.label} →
+										</a>
+									))}
+								</div>
+							)}
+						</article>
+					))
+				}
+			</div>
+		</div>
+	</div>
+</MainGridLayout>
