@@ -6,7 +6,7 @@ type ProjectLink = { label: string; href: string };
 type Project = { title: string; meta: string; desc: string; links: ProjectLink[] };
 
 const title = "项目与作品";
-const description = "梁中文做过的项目与作品：山川云途野外实习教学系统、小音的博客、paperref、从卷积到 ViT。";
+const description = "梁中文做过的项目与作品：山川云途野外实习教学系统、小音的博客、paperref、offerradar、从卷积到 ViT。";
 
 const projects: Project[] = [
 	{
@@ -29,7 +29,17 @@ const projects: Project[] = [
 		desc: "核验 Markdown 论文参考文献：悬空 / 列而未用 / 缺号，引用上下文对照表（每处引用前 26 字），Crossref DOI 题录比对（题名 / 年份 / 卷 / 页）。起因是自己论文质检时抓到 3 处引用编号指错条目。零依赖，Python ≥ 3.9。",
 		links: [
 			{ label: "GitHub", href: "https://github.com/yin37/paperref" },
+			{ label: "PyPI", href: "https://pypi.org/project/paperref/" },
 			{ label: "Release v0.1.0", href: "https://github.com/yin37/paperref/releases/tag/v0.1.0" },
+		],
+	},
+	{
+		title: "offerradar",
+		meta: "开源工具 · Python CLI + 本地 Web 面板 · 2026.12",
+		desc: "AI 实习/校招雷达：在开源岗位数据 jobradar 之上做求职画像匹配，给出可解释的匹配理由和待核实项；支持按专业（30 个专业）筛选、JD 原文匹配、截止提醒 ICS 导出、批量投递队列与投递记录。数据与画像全部本地运行。",
+		links: [
+			{ label: "GitHub", href: "https://github.com/yin37/offerradar" },
+			{ label: "PyPI", href: "https://pypi.org/project/offerradar/" },
 		],
 	},
 	{
