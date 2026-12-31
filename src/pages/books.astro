@@ -1,0 +1,74 @@
+---
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+
+const title = "书架";
+const description = "梁中文的书架：在读、想读与读完。书单慢慢补，不编造读过的书。";
+
+type Book = { title: string; author: string; note: string };
+type Shelf = { name: string; icon: string; hint: string; books: Book[] };
+
+const placeholder: Book = { title: "《…》待补", author: "作者待补", note: "待填" };
+
+const shelves: Shelf[] = [
+	{
+		name: "在读",
+		icon: "material-symbols:menu-book",
+		hint: "正在翻的书，读到哪、记到哪",
+		books: [placeholder],
+	},
+	{
+		name: "想读",
+		icon: "material-symbols:bookmark",
+		hint: "排着队的书，读完一本再补下一本",
+		books: [placeholder],
+	},
+	{
+		name: "读完",
+		icon: "material-symbols:task-alt",
+		hint: "读完的书，留一句话感受",
+		books: [placeholder],
+	},
+];
+---
+
+<MainGridLayout title={title} description={description}>
+	<div class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
+		<div class="card-base z-10 px-9 py-6 relative w-full">
+			<div class="flex items-center gap-3 mb-4">
+				<div class="h-8 w-8 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70">
+					<Icon name="material-symbols:menu-book" class="text-[1.5rem]" />
+				</div>
+				<h1 class="text-3xl font-bold text-neutral-900 dark:text-neutral-100">{title}</h1>
+			</div>
+			<p class="text-neutral-600 dark:text-neutral-300 mb-6 text-sm">{description}</p>
+
+			<div class="grid gap-4 md:grid-cols-3">
+				{
+					shelves.map((s) => (
+						<section class="rounded-xl border border-black/10 dark:border-white/10 p-5 flex flex-col">
+							<h2 class="text-lg font-bold text-neutral-900 dark:text-neutral-100 mb-1 flex items-center gap-2">
+								<Icon name={s.icon} class="text-[1.25rem] text-(--primary)" />
+								{s.name}
+							</h2>
+							<p class="text-xs text-neutral-500 dark:text-neutral-400 mb-3">{s.hint}</p>
+							<ul class="space-y-3 flex-1">
+								{s.books.map((b) => (
+									<li class="text-sm">
+										<p class="font-medium text-neutral-800 dark:text-neutral-100">{b.title}</p>
+										<p class="text-xs text-neutral-500 dark:text-neutral-400">{b.author}</p>
+										<p class="text-xs text-neutral-600 dark:text-neutral-300 mt-1">{b.note}</p>
+									</li>
+								))}
+							</ul>
+						</section>
+					))
+				}
+			</div>
+
+			<p class="text-xs text-neutral-500 dark:text-neutral-400 mt-6 pt-4 border-t border-black/5 dark:border-white/10">
+				这里先放的是模板位——《2026 年度总结》里没有列书单，所以不编造读过的书。读到哪本，再补哪本；书目、作者和一句话感受会陆续填上。
+			</p>
+		</div>
+	</div>
+</MainGridLayout>

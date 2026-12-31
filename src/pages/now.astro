@@ -1,0 +1,93 @@
+---
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+
+const title = "现在";
+const description = "梁中文 2026 年 12 月的当下：正在完善 offerradar 与 paperref、写博客、给学期收尾；以及 2027 年的几个小目标。";
+
+type Doing = { title: string; meta: string; text: string };
+type Goal = { text: string };
+
+const lastUpdated = "2026-12-31";
+
+const doing: Doing[] = [
+	{
+		title: "完善 offerradar",
+		meta: "开源工具 · Python CLI + 本地 Web 面板",
+		text: "AI 实习 / 校招雷达：在开源岗位数据 jobradar 之上做求职画像匹配，给出可解释的匹配理由和待核实项；支持按专业筛选、JD 原文匹配、截止提醒 ICS 导出、批量投递队列与投递记录。数据与画像全部本地运行，年底还在打磨细节。",
+	},
+	{
+		title: "完善 paperref",
+		meta: "开源工具 · Python CLI",
+		text: "核验 Markdown 论文参考文献：悬空 / 列而未用 / 缺号，引用上下文对照表，Crossref DOI 题录比对。起因是自己论文质检时抓到 3 处引用编号指错条目。12 月 31 日发布 v0.1.0（20 个测试），继续补文档和边缘情况。",
+	},
+	{
+		title: "写博客",
+		meta: "小音的博客 · Astro + Firefly",
+		text: "把做过的东西写清楚：2026 年度总结、offerradar 的项目记录，以及正在写的工具年报。写了几篇，数量不多，但会一直写下去。",
+	},
+	{
+		title: "学期收尾",
+		meta: "课程 · 2026 下半年",
+		text: "《人工智能概述》课程论文《从卷积到 ViT》约 6000 字、31 条文献，写完后做了十二轮质检；《区域分析与规划》77 题复习提纲整理成 64 KB 学习笔记；Cesium 四组实验做成可单页跑通的演示总控台。",
+	},
+];
+
+const goals: Goal[] = [
+	{ text: "每月读 2 篇论文并写笔记（遥感 × 视觉）。" },
+	{ text: "给一个开源项目提第一个 PR——从「想」变成「做」。" },
+	{ text: "继续写博客，把做过的事留成能拿出去看的东西。" },
+];
+---
+
+<MainGridLayout title={title} description={description}>
+	<div class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
+		<div class="card-base z-10 px-9 py-6 relative w-full">
+			<div class="flex items-center gap-3 mb-4">
+				<div class="h-8 w-8 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70">
+					<Icon name="material-symbols:bolt" class="text-[1.5rem]" />
+				</div>
+				<h1 class="text-3xl font-bold text-neutral-900 dark:text-neutral-100">{title}</h1>
+			</div>
+			<p class="text-neutral-600 dark:text-neutral-300 mb-2 text-sm">{description}</p>
+			<p class="text-xs text-neutral-500 dark:text-neutral-400 mb-6">最后更新：{lastUpdated}</p>
+
+			<h2 class="text-xl font-bold text-neutral-900 dark:text-neutral-100 mb-3 flex items-center gap-2">
+				<Icon name="material-symbols:schedule" class="text-[1.25rem] text-(--primary)" />
+				当下 · 2026 年 12 月
+			</h2>
+			<div class="grid gap-4 md:grid-cols-2 mb-8">
+				{
+					doing.map((d) => (
+						<article class="rounded-xl border border-black/10 dark:border-white/10 p-5 flex flex-col">
+							<h3 class="text-lg font-bold text-neutral-900 dark:text-neutral-100 mb-1">{d.title}</h3>
+							<p class="text-xs text-neutral-500 dark:text-neutral-400 mb-3">{d.meta}</p>
+							<p class="text-sm text-neutral-700 dark:text-neutral-200 leading-relaxed flex-1">{d.text}</p>
+						</article>
+					))
+				}
+			</div>
+
+			<h2 class="text-xl font-bold text-neutral-900 dark:text-neutral-100 mb-3 flex items-center gap-2">
+				<Icon name="material-symbols:flag" class="text-[1.25rem] text-(--primary)" />
+				近期目标 · 2027
+			</h2>
+			<ul class="space-y-2 mb-6">
+				{
+					goals.map((g) => (
+						<li class="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-200 leading-relaxed">
+							<Icon name="material-symbols:check-circle" class="text-[1.1rem] text-(--primary) mt-0.5 shrink-0" />
+							<span>{g.text}</span>
+						</li>
+					))
+				}
+			</ul>
+
+			<p class="text-xs text-neutral-500 dark:text-neutral-400 pt-4 border-t border-black/5 dark:border-white/10">
+				这一页会随状态更新。想看去年的账，可以读
+				<a href="/posts/2026年度总结-把学过的东西做成能拿出去的样子/" class="text-(--primary) hover:underline">《2026 年度总结》</a>；
+				做过的项目在 <a href="/projects/" class="text-(--primary) hover:underline">项目与作品</a>。
+			</p>
+		</div>
+	</div>
+</MainGridLayout>

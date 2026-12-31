@@ -25,7 +25,16 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 			name: "互动", url: "#", icon: "material-symbols:group",
 			children: [LinkPresets.Guestbook, LinkPresets.Friends, LinkPresets.Dynamic],
 		},
-		LinkPresets.About,
+		// 关于我 / 现在 / 书架 / 工具栈 收进「关于」下拉，避免顶栏过长
+		{
+			name: "关于", url: "#", icon: "material-symbols:person",
+			children: [
+				LinkPresets.About,
+				{ name: "现在", url: "/now/", icon: "material-symbols:bolt" },
+				{ name: "书架", url: "/books/", icon: "material-symbols:menu-book" },
+				{ name: "工具栈", url: "/stack/", icon: "material-symbols:handyman" },
+			],
+		},
 	];
 	return { links };
 };

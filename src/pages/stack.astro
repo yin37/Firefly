@@ -1,0 +1,111 @@
+---
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+
+const title = "工具栈";
+const description = "梁中文日常在用的工具：Python、GIS / 遥感、Cesium、Astro / Firefly、Cloudflare Workers / D1、Git / GitHub、VS Code、Zotero、Windows。";
+
+type Tool = { name: string; note: string };
+type Group = { name: string; icon: string; tools: Tool[] };
+
+const groups: Group[] = [
+	{
+		name: "语言",
+		icon: "material-symbols:terminal",
+		tools: [
+			{ name: "Python", note: "主力语言：paperref、offerradar 等命令行工具与本地面板，偏好零依赖、Python ≥ 3.9。" },
+			{ name: "TypeScript / JavaScript", note: "博客前端、Astro 组件与微信小程序页面。" },
+		],
+	},
+	{
+		name: "GIS / 遥感",
+		icon: "material-symbols:public",
+		tools: [
+			{ name: "QGIS", note: "桌面端查看与处理矢量、栅格数据。" },
+			{ name: "rasterio", note: "Python 读写遥感影像，按波段与窗口处理。" },
+			{ name: "geopandas", note: "Python 处理矢量数据、投影与空间分析。" },
+			{ name: "Cesium", note: "三维地球与空间数据可视化；四组课程实验，从数据加载到材质特效。" },
+		],
+	},
+	{
+		name: "Web 与博客",
+		icon: "material-symbols:layers",
+		tools: [
+			{ name: "Astro + Firefly", note: "本站：Firefly 主题 + Pagefind 全文搜索，文章用 Markdown 写。" },
+			{ name: "微信小程序", note: "山川云途野外实习教学系统客户端，独立完成 29 个业务页面。" },
+		],
+	},
+	{
+		name: "部署与后端",
+		icon: "material-symbols:cloud",
+		tools: [
+			{ name: "Cloudflare Workers", note: "本站与后台服务的运行环境，push 后自动构建部署。" },
+			{ name: "Cloudflare D1", note: "站点会员与权限分层的 SQLite 存储。" },
+			{ name: "Sveltia CMS + OAuth Worker", note: "独立的内容后台，配一个自己的 OAuth Worker。" },
+		],
+	},
+	{
+		name: "开发与协作",
+		icon: "material-symbols:code",
+		tools: [
+			{ name: "VS Code", note: "日常编辑器。" },
+			{ name: "Git / GitHub", note: "版本管理、开源项目发布（paperref、offerradar）。" },
+		],
+	},
+	{
+		name: "科研与写作",
+		icon: "material-symbols:edit-note",
+		tools: [
+			{ name: "Zotero", note: "文献管理与引文。" },
+			{ name: "Markdown + paperref", note: "论文用 Markdown 写；参考文献核验用自己写的 paperref。" },
+		],
+	},
+	{
+		name: "系统",
+		icon: "material-symbols:computer",
+		tools: [
+			{ name: "Windows", note: "日常开发环境。" },
+		],
+	},
+];
+---
+
+<MainGridLayout title={title} description={description}>
+	<div class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
+		<div class="card-base z-10 px-9 py-6 relative w-full">
+			<div class="flex items-center gap-3 mb-4">
+				<div class="h-8 w-8 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70">
+					<Icon name="material-symbols:handyman" class="text-[1.5rem]" />
+				</div>
+				<h1 class="text-3xl font-bold text-neutral-900 dark:text-neutral-100">{title}</h1>
+			</div>
+			<p class="text-neutral-600 dark:text-neutral-300 mb-6 text-sm">{description}</p>
+
+			<div class="grid gap-4 md:grid-cols-2">
+				{
+					groups.map((g) => (
+						<section class="rounded-xl border border-black/10 dark:border-white/10 p-5 flex flex-col">
+							<h2 class="text-lg font-bold text-neutral-900 dark:text-neutral-100 mb-3 flex items-center gap-2">
+								<Icon name={g.icon} class="text-[1.25rem] text-(--primary)" />
+								{g.name}
+							</h2>
+							<ul class="space-y-3 flex-1">
+								{g.tools.map((t) => (
+									<li class="text-sm leading-relaxed">
+										<span class="font-medium text-neutral-800 dark:text-neutral-100">{t.name}</span>
+										<span class="text-neutral-500 dark:text-neutral-400"> — </span>
+										<span class="text-neutral-600 dark:text-neutral-300">{t.note}</span>
+									</li>
+								))}
+							</ul>
+						</section>
+					))
+				}
+			</div>
+
+			<p class="text-xs text-neutral-500 dark:text-neutral-400 mt-6 pt-4 border-t border-black/5 dark:border-white/10">
+				工具不在多，在于是不是真的把事做成了。用得顺手的才会留在这里。
+			</p>
+		</div>
+	</div>
+</MainGridLayout>
