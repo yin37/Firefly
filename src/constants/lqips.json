@@ -38,5 +38,8 @@
   "public:images/8a556ec375c81c3ce197f61ad9f0f979131918955.jpg": "d0c2b8ccc1b6eadfd1",
   "src:assets/images/avatar.jpg": "c1aad27b88c8b3b1d8",
   "public:images/b2841014993cebd7bd1a4e48611d5bc5107452220.png": "f9f8faf7f6f6f7f7f9",
-  "public:images/38fdaab15d64c633a71dcf077f170fbd107452220.png": "f7f7f7fcfcfcfdfdfd"
+  "public:images/38fdaab15d64c633a71dcf077f170fbd107452220.png": "f7f7f7fcfcfcfdfdfd",
+  "src:content/posts/images/vit-fig3-tradeoff.png": "f9f8f9f9f9f9fafafa",
+  "src:content/posts/images/vit-fig2-attention.png": "ebbdb4edcec9eccdc8",
+  "src:content/posts/images/vit-fig1-evolution.png": "f7f8faf5f6f8faf8f8"
 }
