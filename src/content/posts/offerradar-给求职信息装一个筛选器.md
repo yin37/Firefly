@@ -59,7 +59,7 @@ passwordHint: ''
 
 ## 怎么用
 
-代码和说明都在 GitHub：**https://github.com/yin37/offerradar**（MIT）。本地跑起来的步骤在 README 里，最简单的入口是 `start-panel.cmd` 双击开面板，或者 `or.cmd list --min-score 55`。我这边还加了每天 08:00 的 Windows 计划任务，自动扫描并把提醒写进日志。
+代码和说明都在 GitHub 的 [yin37/offerradar](https://github.com/yin37/offerradar) 仓库（MIT）。本地跑起来的步骤在 README 里，最简单的入口是 `start-panel.cmd` 双击开面板，或者 `or.cmd list --min-score 55`。我这边还加了每天上午 8 点的 Windows 计划任务，自动扫描并把提醒写进日志。
 
 ## 它还不能做什么
 
